@@ -1,10 +1,11 @@
 #!/bin/sh
 # PyPI packages built from source that need system libraries, installed as an agent with pkgpls
 # would: pip install, let pkgpls read the failure, install what it names, try again (5 rounds).
-# Run as root in a throwaway Debian, Fedora or Alpine with this repository at /src:
+# Run as root in a throwaway Debian, Fedora, Alpine or openSUSE with this repository at /src:
 #   docker run --rm -v "$PWD:/src:ro" debian:13 sh /src/tests/e2e/pip-source.sh
 #   docker run --rm -v "$PWD:/src:ro" fedora:45 sh /src/tests/e2e/pip-source.sh
 #   docker run --rm -v "$PWD:/src:ro" alpine:3.25 sh /src/tests/e2e/pip-source.sh
+#   docker run --rm -v "$PWD:/src:ro" opensuse/tumbleweed sh /src/tests/e2e/pip-source.sh
 # Prints one line per package: OK and the rounds it took, or where it stopped.
 set -u
 logs=${LOGS:-/tmp} # where the log of a package with no answer is kept
@@ -18,6 +19,14 @@ if command -v apt-get >/dev/null; then
     # Only the development packages are removed between packages, as before
     only_dev() { grep -- '-dev$'; }
     base="python3 python3-venv python3-dev gcc g++ make ca-certificates"
+elif command -v zypper >/dev/null; then
+    zypper -qn refresh >/dev/null 2>&1
+    install() { zypper -qn install --no-recommends "$@" >/dev/null 2>&1; }
+    # gpg-pubkey is the repository key, not a package
+    installed() { rpm -qa --qf '%{NAME}\n' | grep -v '^gpg-pubkey$' | sort -u; }
+    purge() { zypper -qn remove "$@" >/dev/null 2>&1; }
+    only_dev() { cat; }
+    base="python3 python3-devel gcc gcc-c++ make"
 elif command -v dnf >/dev/null; then
     install() { dnf install -qy --setopt=install_weak_deps=False "$@" >/dev/null 2>&1; }
     installed() { rpm -qa --qf '%{NAME}\n' | sort -u; }
@@ -53,7 +62,7 @@ for p in $packages; do
     done
     echo "$p ${status:-gave up} |$got"
     # Back to the same system for the next package: remove what was added (on Debian, the
-    # development packages; on Fedora and Alpine, every package, as cargo-source.sh does)
+    # development packages; elsewhere every package, as cargo-source.sh does)
     added=$(installed | comm -13 /tmp/baseline - | only_dev)
     # shellcheck disable=SC2086
     [ -n "$added" ] && purge $added
