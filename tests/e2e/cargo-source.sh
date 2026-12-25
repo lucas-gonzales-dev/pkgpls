@@ -16,6 +16,13 @@ if command -v apt-get >/dev/null; then
     installed() { dpkg-query -W -f '${Package}\n' | sort; }
     purge() { apt-get purge -qy "$@" >/dev/null 2>&1; }
     install cargo python3 ca-certificates
+elif command -v zypper >/dev/null; then
+    zypper -qn refresh >/dev/null 2>&1
+    install() { zypper -qn install --no-recommends "$@" >/dev/null 2>&1; }
+    # gpg-pubkey is the repository key, not a package
+    installed() { rpm -qa --qf '%{NAME}\n' | grep -v '^gpg-pubkey$' | sort -u; }
+    purge() { zypper -qn remove "$@" >/dev/null 2>&1; }
+    install cargo gcc python3
 elif command -v dnf >/dev/null; then
     install() { dnf install -qy --setopt=install_weak_deps=False "$@" >/dev/null 2>&1; }
     installed() { rpm -qa --qf '%{NAME}\n' | sort -u; }
