@@ -166,6 +166,11 @@ def _program_or_library(name: str) -> str:
     return f"-l{name[3:]}" if library else f"bin:{name}"
 
 
+def _required_tool(name: str) -> str:
+    """rugged says "CMake is required to build", and the program is cmake."""
+    return "bin:cmake" if name == "CMake" else f"bin:{name}"
+
+
 def _boost_part(name: str) -> str:
     return f"cmake:boost_{name.partition(' ')[2]}"
 
@@ -483,7 +488,7 @@ _ERRORS: list[tuple[re.Pattern[str], str | Callable[[str], str]]] = [
             "bin:{}",
         ),
         (rf"tool is missing: ({_PROGRAM})(?![\w./+-])", "bin:{}"),
-        (rf"ERROR: ({_PROGRAM}) is required to ", "bin:{}"),
+        (rf"ERROR: ({_PROGRAM}) is required to ", _required_tool),
         (
             rf"(?m)(?:ERROR: |^)(?!(?:{_NOT_PROGRAMS})\b)({_PROGRAM}) not found\.?$",
             _program_or_library,
@@ -725,6 +730,10 @@ def errors_in(text: str, *, probes: bool) -> list[str]:
         for missing in (kind(name) if callable(kind) else _written(kind, name, match)).split()
     ]
     found = found or _less_direct(text)
+    # libgit2 (rugged) looks for GSSAPI, goes on without it, and then fails for something else
+    failure = text.find("CMake Error")
+    if "-- Could NOT find GSSAPI" in text and failure >= 0 and "GSS" not in text[failure:]:
+        found = [n for n in found if n not in {"cmake:GSSAPI", "heimdal-gssapi.pc"}]
     if not found and probes:
         found = [match[1] for match in _PROBE.finditer(text)]
         modules = [f"{match[1]}.pc" for match in _PKG_CONFIG_PROBE.finditer(text)]

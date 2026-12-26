@@ -62,3 +62,31 @@ def test_solaris_socket_libraries_are_not_missing() -> None:
         "checking for openssl/ssl.h... no\n*** extconf.rb failed ***"
     )
     assert packages(log, "fedora:45") == {"openssl-devel"}
+
+
+@pytest.mark.parametrize("release", ["alpine:3.25", "debian:13", "fedora:45"])
+def test_rugged_writes_cmake_with_capitals(release: str) -> None:
+    log = (
+        "checking for gmake... yes\nchecking for cmake... no\n"
+        "ERROR: CMake is required to build Rugged.\n*** extconf.rb failed ***"
+    )
+    assert packages(log, release) == {"cmake"}
+
+
+def test_rugged_does_not_need_the_gssapi_libgit2_looks_for() -> None:
+    log = (
+        "-- Checking for module 'heimdal-gssapi'\n--   Package 'heimdal-gssapi' not found\n"
+        "-- Could NOT find GSSAPI (missing: GSSAPI_LIBRARIES GSSAPI_INCLUDE_DIR) \n"
+        "-- Could NOT find OpenSSL, try to set the path (missing: OPENSSL_CRYPTO_LIBRARY)\n"
+        "CMake Error at cmake/SelectHTTPSBackend.cmake:34 (message):\n"
+        "  Unable to autodetect a usable HTTPS backend.\n"
+    )
+    assert packages(log, "alpine:3.25") == {"openssl-dev"}
+
+
+def test_gssapi_stays_when_the_error_is_about_it() -> None:
+    log = (
+        "-- Could NOT find GSSAPI (missing: GSSAPI_LIBRARIES)\n"
+        "CMake Error at CMakeLists.txt:9 (message):\n  GSSAPI is required\n"
+    )
+    assert "cmake:GSSAPI" in names_in(log)
