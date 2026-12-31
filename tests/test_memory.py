@@ -218,3 +218,16 @@ def test_with_some_pressure_they_only_wait(monkeypatch):
     with memory.watched(print, every=0.01):
         time.sleep(0.2)
     assert looks and all(looks)
+
+
+def test_builds_beside_each_other_have_one_watch(monkeypatch):
+    made = []
+    real = memory._watch
+    monkeypatch.setattr(memory, "_watch", lambda *of: made.append(of) or real(*of))
+    with memory.watched(print):
+        with memory.watched(print), memory.watched(print):
+            pass
+        assert len(made) == 1 and memory._inside == 1
+    assert not memory._watches
+    with memory.watched(print):  # and the next one begins again
+        assert len(made) == 2

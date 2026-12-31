@@ -26,7 +26,7 @@ from typing import IO
 from . import cpan, kept, posit
 from .data import left_out, small
 from .distro import Distro
-from .memory import free
+from .memory import free, watched
 from .older import Older, older
 from .runner import (
     HEADERS_OF_R,
@@ -76,7 +76,7 @@ _SAYS_VERSION = {
 }
 AT_ONCE = 60  # packages in one question to the package manager
 MAX_BACK = 3  # dependencies of a package of CRAN that go back a release
-ROOM_FOR_TWO = 3  # files at the same time, for two builds of R beside each other
+BESIDE = 2  # files at the same time, of a second build of R beside the first
 MAX_READ = 40  # sources of what others bring
 MANY_OF_CPAN = 8  # to build one after another, so that they begin before the packages of R come
 _OF_SYSTEM = ("/usr/bin/", "/bin/", "/usr/sbin/")
@@ -285,7 +285,8 @@ def get(
         at = python if kind == "pypi" and python else where(_PROGRAMS[kind])
         return not at or at.startswith(_OF_SYSTEM)
 
-    with os.fdopen(descriptor, "wb") as log:
+    watch = watched(lambda said: say(progress, said))
+    with os.fdopen(descriptor, "wb") as log, watch:
 
         def install(packages: Iterable[str | None]) -> set[str]:
             """Those of them that are here afterwards."""
@@ -461,14 +462,16 @@ def get(
             return [ones for _, ones in sorted(groups, key=to_read, reverse=True)]
 
         def compiled(kind: str, mine: Sequence[Wanted]) -> bytes:
-            """Those of R that have nothing in common do not wait for each other either."""
+            """Those of R that have nothing in common do not wait for each other either, if there
+            is memory for both: a compiler killed for lack of it cost 150 s, to gain 21."""
             jobs = wide or room()
-            groups = apart(mine) if kind == "cran" and jobs >= ROOM_FOR_TWO else [list(mine)]
+            both = wide > BESIDE if wide else files_in_memory() >= jobs + BESIDE
+            groups = apart(mine) if kind == "cran" and both else [list(mine)]
             if len(groups) == 1:
                 return compiled_at_once(kind, mine, jobs)
             rest = [one for group in groups[1:] for one in group]
             with ThreadPoolExecutor(1) as beside_it:
-                others = beside_it.submit(compiled_at_once, kind, rest, 2)
+                others = beside_it.submit(compiled_at_once, kind, rest, BESIDE)
                 return compiled_at_once(kind, groups[0], jobs) + others.result()
 
         def compiled_at_once(kind: str, mine: Sequence[Wanted], jobs: int) -> bytes:
@@ -832,7 +835,11 @@ _NO_DEBUG = "".join(
 
 def room() -> int:
     """How many files of C++ this machine takes at the same time."""
-    return max(1, min(os.cpu_count() or 1, free() // MEMORY_OF_A_FILE))
+    return max(1, min(os.cpu_count() or 1, files_in_memory()))
+
+
+def files_in_memory() -> int:
+    return free() // MEMORY_OF_A_FILE
 
 
 def languages_at_once() -> int:

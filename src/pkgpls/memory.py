@@ -24,7 +24,7 @@ import signal
 import time
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from typing import NamedTuple
 
 EVERY = 0.25  # seconds between two looks: four compilers can take 400 MB in one
@@ -246,9 +246,33 @@ class Turns:
         return False
 
 
+_entering = Lock()
+_watches: list[contextlib.AbstractContextManager[None]] = []  # the one of this program, if any
+_inside = 0
+
+
 @contextlib.contextmanager
 def watched(say: Callable[[str], None], every: float = EVERY) -> Iterator[None]:
-    """Keep the memory from ending, for as long as this lasts."""
+    """Keep the memory from ending, for as long as this lasts. A program has one watch, however
+    many of its builds ask: each took the compilers of the others for its own, and the repair of a
+    small package stopped that of a large one."""
+    global _inside
+    with _entering:
+        if not _inside:
+            _watches.append(_watch(say, every))
+            _watches[0].__enter__()
+        _inside += 1
+    try:
+        yield
+    finally:
+        with _entering:
+            _inside -= 1
+            if not _inside:
+                _watches.pop().__exit__(None, None, None)
+
+
+@contextlib.contextmanager
+def _watch(say: Callable[[str], None], every: float) -> Iterator[None]:
     end, turns = Event(), Turns()
 
     def watch() -> None:
