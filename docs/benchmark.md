@@ -648,6 +648,8 @@ with the goal of 60% less time in the sum of two rounds. pkgpls is installed and
 - luna without pkgpls read 6.10 M tokens in one round and 1.93 M in the other, so no gain in tokens is claimed for it.
 - Corrected after the set, and tried once with no agent on a clean Debian 13: one `get` brought the six, each passed its check, in 256 s. The projects are
   no longer unseen, so this says that the lacks were repaired, and nothing of the goal.
+- To be repeated with pkgpls at 0b1de65, with the same goal, and with gpt-6.3-astra, that was not in it. It cannot win the set, for its projects were
+  corrected for: it says whether the correction reaches the agents. The proof is a new set.
 
 ## The tasks
 
