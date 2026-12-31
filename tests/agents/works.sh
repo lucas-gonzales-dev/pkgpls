@@ -222,5 +222,37 @@ rroonga)
             site = Groonga["Site"]; site.add("a", title: "a red apple"); site.add("b", title: "a green pear")
             got = site.select { |r| r.title =~ "apple" }.map { |r| r.key.key }; exit! got == ["a"] ? 0 : 1 }'
     ;;
+RcppGSL)
+    Rscript -e 'library(RcppGSL); x <- 1:10; y <- 3 + 2 * x + rep(c(1, -1), 5) / 100
+        stopifnot(all.equal(as.vector(fastLmPure(cbind(1, x), y)$coefficients), unname(coef(lm(y ~ x)))))'
+    ;;
+sysfonts)
+    # A font of its own, under another name
+    Rscript -e 'library(sysfonts); at <- system.file("fonts", "LiberationSans-Bold.ttf", package = "sysfonts")
+        stopifnot(nzchar(at), !"mine" %in% font_families()); font_add("mine", at); stopifnot("mine" %in% font_families())'
+    ;;
+cmtkr)
+    # There and back, with a registration that it brings
+    Rscript -e 'library(cmtkr); reg <- system.file("extdata", "cmtk", "FCWB_JFRC2_01_warp_level-01.list", package = "cmtkr")
+        m <- cbind(c(200, 300), c(100, 150), c(60, 80)); there <- streamxform(m, reg); back <- streamxform(there, c("--inverse", reg))
+        stopifnot(nzchar(reg), max(abs(there - m)) > 0.1, max(abs(back - m)) < 0.01)'
+    ;;
+Net::WebSocket::EVx)
+    perl -MEV -MSocket -MNet::WebSocket::EVx -e 'socketpair(my $a, my $b, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die; $_->blocking(0) for $a, $b;
+        my $got = ""; my $server = Net::WebSocket::EVx->new({ fh => $a, on_msg_recv => sub { $got = $_[2]; EV::break() } });
+        my $client = Net::WebSocket::EVx->new({ fh => $b, type => "client" }); $client->queue_msg("hello");
+        my $late = EV::timer(5, 0, sub { EV::break() }); EV::run(); exit !($got eq "hello")'
+    ;;
+Time::Keeper::Zone)
+    # Midsummer of 2024 in London
+    perl -MTime::Keeper::Zone -e 'my ($offset, $dst, $name) = Time::Keeper::Zone->offset_at("Europe/London", 1718971200);
+        exit !($offset == 3600 && $dst && $name eq "BST")'
+    ;;
+rb-libsvm)
+    ruby -e 'require "libsvm"; problem = Libsvm::Problem.new; how = Libsvm::SvmParameter.new; how.cache_size = 1; how.eps = 0.001; how.c = 10
+        problem.set_examples([1, -1], [[1, 0, 1], [-1, 0, -1]].map { |one| Libsvm::Node.features(one) })
+        model = Libsvm::Model.train(problem, how)
+        exit [[1, 1, 1], [-1, 1, -1]].map { |one| model.predict(Libsvm::Node.features(*one)) } == [1, -1]'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

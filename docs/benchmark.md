@@ -686,6 +686,11 @@ The result, on 2026-12-31, two rounds, seconds until the agent said that it had 
 - gpt-6.3-astra did not use pkgpls in the first round: its 118 s are its own work. In the second it used the command that the hook gave it and took more than twice its time alone. Alone, it changes r2sbml's build to link Debian's libsbml; `get` changes no project's files.
 - In all seven runs that used `get`, rroonga failed at the first try and was repaired (demand 122).
 
+**Set 16, projects never tried** (RcppGSL, sysfonts, cmtkr, Net::WebSocket::EVx, Time::Keeper::Zone, rb-libsvm), drawn with seed 16 and frozen on
+2026-12-31, before pkgpls was tried with any of them, after what set 15 taught. The lists of the draw are longer than before, for they were running out. The same Debian 13,
+the same kind of request and the same goal: for the sum of two rounds with one version, as many projects that work, and 60% less time for Claude Haiku 5.5,
+Claude Sonnet 5.6 and gpt-6-luna; and for gpt-6.3-astra, less time than alone.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
