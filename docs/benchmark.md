@@ -691,6 +691,22 @@ The result, on 2026-12-31, two rounds, seconds until the agent said that it had 
 the same kind of request and the same goal: for the sum of two rounds with one version, as many projects that work, and 60% less time for Claude Haiku 5.5,
 Claude Sonnet 5.6 and gpt-6-luna; and for gpt-6.3-astra, less time than alone.
 
+The result, on 2026-12-31, two rounds, seconds until the agent said that it had ended. All six worked in each of the 16 runs. **By the numbers the goal was met by Haiku and Sonnet and
+lost by the other two, and that of Sonnet rests on one slow run: we do not count it as shown.**
+
+| Model | Without pkgpls | With it | Time | Tokens read | Cost | Goal |
+|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 592 + 396 | 136 + 128 | -73.3% | -75% | $0.046 to $0.015 | met |
+| Claude Sonnet 5.6 | 248 + 826 | 153 + 146 | -72.2% | -46% | $0.627 to $0.294 | met, by one slow run |
+| gpt-6-luna | 339 + 275 | 126 + 132 | -58.0% | -87% | not measured | lost |
+| gpt-6.3-astra | 144 + 134 | 117 + 217 | +20.1% | +37% | not measured | lost, `get` never used |
+
+- Of the 826 s of Sonnet, 598 were one command, that built and tested the projects one after another. In the first round that work took some 92 s. We do not know why it took so long: nothing in its output says it. Against its first round alone, Sonnet took 38% less.
+- In its first round without pkgpls, Haiku lost some 125 s to a script of its own that hung. Without them it is some -69%.
+- gpt-6.3-astra was never told of `get`: its first command also called curl, that was not there, and the hook answered only about curl (demand 125). Its four runs are its own work, and say nothing of `get` against it.
+- `get` took 77 to 87 s in the six runs that used it. In all six it said that a test of Net::WebSocket::EVx fails, when the test only wanted a module that was not there, and the agent looked for the cause (demand 124).
+- RcppGSL came ready from Debian without what it needs to compile for its user, and Sonnet installed that by hand in both rounds (demand 126).
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

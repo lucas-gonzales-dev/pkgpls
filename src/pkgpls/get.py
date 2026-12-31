@@ -63,6 +63,18 @@ _COMPILERS_OF = {
     "gem": ("ruby.h",),
     "pypi": ("Python.h",),
 }
+# The work of these packages of R is to compile what their user writes. RcppGSL came ready from
+# Debian and loaded, and the first function of Sonnet 5.6 stopped for -lgfortran, -lblas, -llapack
+COMPILE_FOR_THEIR_USER = {
+    "cpp11",
+    "inline",
+    "Rcpp",
+    "RcppArmadillo",
+    "RcppEigen",
+    "RcppGSL",
+    "rstan",
+    "TMB",
+}
 MEMORY_OF_A_LANGUAGE = 640 * 1024 * 1024
 # A file of C++ with Eigen took 469 MB without debugging symbols, and one of C 114. What does not
 # fit is stopped by the guard and built again alone
@@ -713,6 +725,11 @@ def get(
         rest = [one for one in left if ready.get(str(one)) not in offers]
         rest = [one for one in rest if one.kind != "pypi" or python]
         needs = {f"bin:{_PROGRAMS[one.kind]}" for one in left if not where(_PROGRAMS[one.kind])}
+        for_users = is_of_system("cran") and any(
+            one.kind == "cran" and one.name in COMPILE_FOR_THEIR_USER for one in left
+        )
+        if for_users:
+            needs.update((*_COMPILERS, *_COMPILERS_OF["cran"]))
         bundles: list[kept.Bundle] = []
         for kind in dict.fromkeys(one.kind for one in rest):
             named = [one.name for one in rest if one.kind == kind]
@@ -745,6 +762,8 @@ def get(
             rest = [one for one in rest if one not in first]
         with turn:
             before = ahead(rest, needs) if rest else set()
+            if for_users:
+                before.add(HEADERS_OF_R.get(distro.name, ""))
             lacking = (name for name in needs if not where(name.partition(":")[2]))
             tools = (provider(name, distro) for name in lacking)
             entered = install([*offers, *packed, *before, *tools])

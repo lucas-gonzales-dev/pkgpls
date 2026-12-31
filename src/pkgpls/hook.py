@@ -349,15 +349,19 @@ def _answer(payload: Mapping[str, Any]) -> dict[str, Any] | None:
     if not _only_reads(command) and not ELSEWHERE.search(command):
         parts.append(_python_modules(command, output, str(payload.get("cwd") or ".")))
     if names and here:
-        from .offer import early, is_language
+        from .offer import early, is_language, silent
 
         # First, for Haiku and luna did what they read first, and the offer came after it. And not
         # with the line that installs the languages: Sonnet 5.6 was told to install nothing before
         # `get`, and below that to install R and Ruby. It did, and went on by hand for 25 minutes
-        if offer := early(names):
+        # `which Rscript ruby; curl -I ...` says that curl is missing and nothing of the others. An
+        # answer of curl alone was all that gpt-6.3-astra had, and it did the rest by hand
+        quiet = [n for n in silent(command, output) if n not in names and not is_installed(n[4:])]
+        if offer := early([*names, *quiet]):
             others = [name for name in names if not is_language(name)]
-            parts[0] = _context(others, command, more) if others else _packages_of(names)
-            parts = [f"{_list(names)} {_is(names)} not on this machine. {offer}", *parts]
+            languages = [name for name in [*names, *quiet] if is_language(name)]
+            parts[0] = _context(others, command, more) if others else _packages_of(languages)
+            parts = [f"{_list(languages)} {_is(languages)} not on this machine. {offer}", *parts]
     context = _cut("\n".join([*filter(None, parts), *(item.advice for item in wrong)]))
     if not context:  # another error in the same output is no reason to say nothing of these
         return _of_the_silent(event, command, output)

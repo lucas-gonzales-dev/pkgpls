@@ -93,6 +93,17 @@ def test_what_the_distribution_has_is_not_compiled(tmp_path):
     assert len(installs) == 1  # all in one transaction
 
 
+@pytest.mark.parametrize("name", ["RcppGSL", "RCurl"])
+def test_what_compiles_for_its_user_comes_with_the_compilers(tmp_path, name):
+    ready = f"r-cran-{name.lower()}"
+    system = System(tmp_path, {ready: f"cran:{name}"})
+    got = system.get(f"cran:{name}")
+    assert set(origins(got).values()) == {"debian:13, ready"} and not system.built
+    brought = {word for line in system.lines if "install" in line for word in line}
+    tools = {"g++", "make", "gfortran", "libblas-dev", "liblapack-dev"}
+    assert ready in brought and (tools <= brought if name == "RcppGSL" else not tools & brought)
+
+
 def test_what_it_does_not_have_is_compiled_with_its_tools_in_the_same_transaction(tmp_path):
     system = System(tmp_path, {"r-cran-rcurl": "cran:RCurl"}, builds=["cran:fw", "gem:own"])
     got = system.get("cran:RCurl", "cran:fw", "gem:own")

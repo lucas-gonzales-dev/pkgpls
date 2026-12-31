@@ -90,6 +90,22 @@ def test_a_test_that_asks_for_taint_is_run_with_it(tmp_path):
     assert tried._tested(tmp_path, "X").startswith("2 of the 2 files")
 
 
+def test_a_test_that_wants_a_module_that_is_not_there_has_not_failed(tmp_path):
+    # t/all_tests.t of Net::WebSocket::EVx wants Net::EmptyPort, and nothing else of it does
+    (tmp_path / "t").mkdir()
+    (tmp_path / "blib/lib").mkdir(parents=True)
+    (tmp_path / "blib/arch").mkdir()
+    (tmp_path / "t/1.t").write_text("use No::Such::EmptyPort;\nprint qq{1..1\\nok 1\\n};\n")
+    (tmp_path / "t/2.t").write_text("print qq{1..1\\nok 1\\n};\n")
+    said = tried._tested(tmp_path, "X")
+    assert (
+        said.startswith("1 of the 2 files") and "1 not run, for want of No::Such::EmptyPort" in said
+    )
+    assert "fails" not in said and not tried.skipped_for("X")  # and nothing is installed for it
+    (tmp_path / "t/3.t").write_text("print qq{1..1\\nnot ok 1\\n}; exit 1;\n")
+    assert tried._tested(tmp_path, "X") == "t/3.t of its own tests fails"
+
+
 def test_what_takes_long_is_stopped_with_what_it_started(tmp_path):
     start = time.monotonic()
     code, _ = tried._said(["sh", "-c", "sleep 30 & sleep 30"], "x", tmp_path, 0.3)

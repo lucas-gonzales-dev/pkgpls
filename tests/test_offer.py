@@ -175,6 +175,25 @@ def test_the_hook_tells_of_get_after_a_silent_look(here, monkeypatch, capsys):
     assert after("command -v Rscript", "") == ""
 
 
+def test_an_error_of_another_program_does_not_hide_a_language_that_is_missing(here, monkeypatch):
+    # The first command of gpt-6.3-astra in set 16
+    monkeypatch.setattr(hook, "installing", lambda: "")
+    monkeypatch.setattr(hook, "is_installed", lambda name: False)
+    monkeypatch.setattr(hook, "host_distro_id", lambda: "debian:13")
+    payload = {
+        "tool_name": "Bash",
+        "tool_input": {
+            "command": "id; which Rscript perl ruby gem cpanm; curl -IsS https://x | head"
+        },
+        "tool_response": {"stdout": "/usr/bin/perl\nbash: line 1: curl: command not found\n"},
+    }
+    said = hook._answer(payload)["hookSpecificOutput"]["additionalContext"]
+    assert said.index("pkgpls get cran:NAME") < said.index("curl is in curl")
+    assert "Rscript, ruby, gem and cpanm are not on this machine" in said.replace(
+        ", cpanm", " and cpanm"
+    )
+
+
 def test_the_offer_of_get_does_not_come_with_how_to_install_the_language(here, monkeypatch):
     monkeypatch.setattr(hook, "installing", lambda: "")
     monkeypatch.setattr(hook, "is_installed", lambda name: False)

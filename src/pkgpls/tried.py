@@ -227,6 +227,13 @@ def skipped_for(name: str) -> list[str]:
 _TAINT = re.compile(rb"#!.*\bperl.*\s-\w*([Tt])")
 
 
+# t/all_tests.t of Net::WebSocket::EVx wants Net::EmptyPort: `get` said that it fails, and three
+# models looked for the fault. With the module brought for it, it ran into the limit, for 10 s more
+_LACKS = re.compile(
+    r"^Can't locate \S+ in @INC \(you may need to install the ([\w:]+) module\)(?=.*? at t/)", re.M
+)
+
+
 def _perl_for(built: Path, file: str) -> list[str]:
     """As prove does: Perl stops at a first line with -T that its command does not have too. Four
     models looked for what was wrong with the t/1.t of PDL::Opt::GLPK, and it was this."""
@@ -243,6 +250,7 @@ def _tested(built: Path, name: str) -> str:
     passed, skipped, start = 0, 0, time.monotonic()
     reasons: list[str] = []
     late = 0
+    lacking: list[str] = []
 
     def run(file: str) -> tuple[int, str]:
         left = MAX_TESTS - (time.monotonic() - start)
@@ -251,6 +259,10 @@ def _tested(built: Path, name: str) -> str:
     with ThreadPoolExecutor(TESTS_AT_ONCE) as pool:
         ran = list(zip(files, pool.map(run, files), strict=True))
     for file, (code, said) in ran:
+        lacks = _LACKS.search(said) if code else None
+        if lacks:
+            lacking.append(lacks[1])
+            continue
         if code not in (0, 124):  # beside others it may want the same port or file: now alone
             code, said = _said(_perl_for(built, file), name, built, MAX_TESTS)
         if code == 124:
@@ -270,6 +282,9 @@ def _tested(built: Path, name: str) -> str:
     if reasons:  # and looked for the reason of the ten that skipped, to install what they want
         most = max(reasons, key=reasons.count)
         why[0] += f', {reasons.count(most)} for "{most}"'
+    if lacking:
+        wants = ", ".join(dict.fromkeys(lacking))
+        why.append(f"{len(lacking)} not run, for want of {wants}, that only the tests load")
     if late:  # Sonnet 5.6 built it again with `cpanm --test-only` for them, 49 s
         everything = f"cd {built} && prove -j{TESTS_AT_ONCE} -b t"
         why.append(f"{late} not run, for the limit of {MAX_TESTS} s; all of them: {everything}")
