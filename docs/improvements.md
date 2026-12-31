@@ -146,6 +146,9 @@ evening we also searched by keyword what was said in the week before, in another
 | 109 | Third run of luna with `get` on set 13, 161 s: the report said that the README of xmlhash shows no use, and it does, under `== SYNOPSIS:` with one space before the code. luna read the README and the tests, and guessed wrongly what `parse` gives, in 5 commands and 25 s | Read that form of README too, which gems made with Hoe have | The use of xmlhash is in the report | Read from its README, and tested with the text of xmlhash. To be tried with agents |
 | 110 | The same runs: the hook read the new line of the report, "talks to redis-server, which was not installed", took it for an error and answered with how to install redis-server. Both luna and Haiku then installed it in a command of its own, though nobody asked for it | What `pkgpls get` prints is never read as the output of a build that failed | No answer of the hook to a `get` that ended well | The report of that run is answered with nothing now, and what fails beside it is still read. To be tried with agents |
 | 111 | adjenk, npm on Arch (pull request 34): robotjs 0.9.1 calls `strdup` and does not include `string.h`, and the compiler ends with "implicit declaration of function". `run` corrects this for Python builds only when the compiler says "probably fixable by adding" | See if the correction of a forgotten header can serve npm too, and read this form of the error | robotjs builds on Arch with `pkgpls run`, and no build that asks for something else is changed | `run` gives the header of a function of the standard, from a list of its own, to Python builds. Tested with the error of robotjs. That `run` sets flags for npm is still to do |
+| 112 | Set 14, first run of luna with pkgpls: `get` did not build otelsdk. It installed libprotobuf-dev, and CMake then stopped with "A required protobuf target (protobuf::protoc) was not imported". luna installed protobuf-compiler and libprotoc-dev by itself, and it built | Read a CMake target that was not imported, and name the package that has the program | `get` builds otelsdk on Debian 13 with nobody's help | To do, after the set |
+| 113 | The same run: neojags was not built. The rjags of today asks for JAGS 5 and Debian 13 has 4.3.2. `get` tried an older neojags, but the one to go back on is a dependency: rjags 4-18, with runjags 2.2.2-5 | When a dependency asks for a newer library than the system has, go back on that dependency, in the archive of CRAN | `get` leaves neojags loading on Debian 13 with nobody's help | To do, after the set |
+| 114 | The same run: after everything was built, luna spent some 165 s and 25 commands on trying the projects. For PDL::Opt::GLPK the report gave only the form of the call, and said that a test of its own fails; for Git::Raw it gave the path of a file | Give a use that ran, with its values, for Perl modules whose manual shows only the form of a call | The runs try Git::Raw and PDL::Opt::GLPK in one command each | To do, after the set |
 | 10 | We ran our tests during a run of Opus without pkgpls, which made it slower, in our favour | Nothing else runs during a measurement. That run is discarded and repeated | Repeated in set 8. We broke the rule again in set 10: see 24 |
 | 11 | Much of the time that we save is of models that install Debian's recommended packages, and it is not the same in each round | Give the result with and without those runs, always | Done in sets 7 and 8 |
 
@@ -255,6 +258,18 @@ names it. The goal is that of set 13, for the sum of the two rounds in each mode
 that work, and `get` used in every run. If the first version loses it, that is published, and what is corrected after is no longer a first try. By hand,
 without pkgpls, all six were made to work: otelsdk alone compiled for some 6 minutes, beside another build, and neojags wanted rjags 4-18 and
 runjags 2.2.2-5 from the archive of CRAN, for the ones of today ask for JAGS 5 and Debian 13 has 4.3.2. So the runs will be long on both sides.
+
+luna, first try, on December 31: the goal of 60% was **not** met. All four runs left the six working.
+
+| luna | Seconds, first to last command | Tokens in | Commands |
+|---|---|---|---|
+| without, a | 758 | 6.10 million | 28 |
+| without, b | 736 | 1.93 million | 29 |
+| with pkgpls, a | 695 | 2.48 million | 39 |
+| with pkgpls, b | 471 | 0.97 million | 21 |
+
+On average 747 s became 583 s, 22% less. The tokens fell too, but two runs without pkgpls differ by three times between them, so no number is
+claimed for them. Both runs lost time at the same two places, demands 112 and 113. Haiku and Sonnet are still to run, with the same version.
 
 ## When we stop: the limit
 
