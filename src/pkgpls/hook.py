@@ -300,6 +300,11 @@ def _from_antigravity(payload: Mapping[str, Any], result: str) -> dict[str, Any]
     }
 
 
+_REPORT_OF_GET = re.compile(r"^(?:all \d+|\d+ of \d+) loaded just now, \d+ s, log ", re.M)
+# What it says of each project, and what it shows of their manuals. Not what those that failed say
+_LINE_OF_GET = re.compile(r"^(?:(?:cran|cpan|gem|pypi):\S+ | {2}\| ).*\n?", re.M)
+
+
 def _answer(payload: Mapping[str, Any]) -> dict[str, Any] | None:
     if payload.get("tool_name") not in SHELLS or payload.get("is_interrupt"):
         return None
@@ -311,6 +316,11 @@ def _answer(payload: Mapping[str, Any]) -> dict[str, Any] | None:
 
         return answer(payload, host_distro_id())
     output = _output(payload)[-MAX_OUTPUT_READ:]
+    if _REPORT_OF_GET.search(output):
+        # "talks to redis-server, which was not installed" was read as an error. The answer said
+        # how to install it, and luna and Haiku 5.5 did, though nobody had asked for it
+        output = _LINE_OF_GET.sub("", output)
+        payload = {**payload, "tool_response": output, "error": None}
     if not might_be_missing(output):
         return _of_the_silent(event, _command(payload), output)
     from .survey import wrong_versions

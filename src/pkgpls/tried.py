@@ -293,8 +293,8 @@ def how_to_use(kind: str, name: str) -> str:
     if kind == "gem" and path:
         with contextlib.suppress(OSError):
             if not re.search(
-                r"^(?:```|~~~| {4}\S|\t\S)", Path(path).read_text(errors="replace"), re.M
-            ):
+                r"^(?:```|~~~| {4}\S|\t\S)", said := Path(path).read_text(errors="replace"), re.M
+            ) and not _example(said):
                 return "the methods below, for its README shows no use"
     return path
 
@@ -383,6 +383,9 @@ def _example(readme: str) -> list[str]:
     for block in re.findall(r"^``` *ruby *\n(.*?)^```", readme, re.M | re.S):
         if re.search(r"^\s*require ", block, re.M):
             return str(block).splitlines()
+    # The README.txt of Hoe: `== SYNOPSIS:`, and the code after one space or more
+    if found := re.search(r"^=+ *SYNOPSIS:? *\n(.*?)(?=^=|\Z)", readme, re.M | re.S | re.I):
+        return [line for line in found[1].splitlines() if line[:1] in " \t" and line.strip()]
     return []
 
 

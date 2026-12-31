@@ -194,3 +194,18 @@ def test_it_says_how_to_try_what_wants_a_server(monkeypatch, name, tried_already
 def test_the_way_to_a_server_is_of_debian_only(monkeypatch):
     monkeypatch.setattr("shutil.which", lambda program: None)
     assert not tried.of_server("Redis::Fast", was_tried=False)
+
+
+def test_the_synopsis_of_a_readme_of_hoe_is_shown(monkeypatch, tmp_path):
+    # The README.txt of xmlhash 1.3.9. luna guessed what `parse` gives, in five commands
+    readme = tmp_path / "README.txt"
+    readme.write_text(
+        "= xmlhash\n\n== FEATURES/PROBLEMS:\n\n* only one function: parse(xml) -> hash\n\n"
+        "== SYNOPSIS:\n\n ret = parse(\"<hello who='world'/>\")\n"
+        " assert_equal ret, { 'who' => 'world' }\n\n== REQUIREMENTS:\n\n* libxml2 >= 2.6\n"
+    )
+    monkeypatch.setattr(tried, "manual", lambda kind, name: str(readme))
+    assert tried.how_to_use("gem", "xmlhash") == str(readme)
+    shown = "\n".join(tried.usage("gem", "xmlhash"))
+    assert "ret = parse(" in shown and "'who' => 'world'" in shown
+    assert "libxml2" not in shown

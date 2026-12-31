@@ -628,6 +628,10 @@ All six projects work in the twelve runs, and `get` was used in six runs of six.
 its first round Haiku waited 600 s for a server that it had begun itself, after `get` had ended, and that time is counted. The runs with nothing
 differ much, for some of them bring all that Debian recommends beside R, LaTeX included, which takes six to ten minutes.
 
+**With what the report says of servers**, a third version on the same projects, tried to see if agents follow it. gpt-6-luna took 161 + 140 s, **no
+less than before**. Claude Haiku 5.5 took 155 s in its first round, where it had 736, and waited for no server. Its second round does not count:
+the limit of our account ended it before its first command.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

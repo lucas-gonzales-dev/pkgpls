@@ -681,3 +681,53 @@ def test_a_package_manager_at_work_is_seen_and_not_that_of_a_container(tmp_path)
     assert INSTALLING(tmp_path) == ""
     (tmp_path / "13/cgroup").write_text("0::/user.slice\n")
     assert INSTALLING(tmp_path) == "apt-get"
+
+
+# Of the run of gpt-6-luna in set 13: with any of the last three lines left out it was read rightly
+_REPORT = "\n".join(
+    (
+        "cpan:Redis::Fast        loads, 0.37, debian:13, ready; not tried",
+        "all 6 loaded just now, 92 s, log /tmp/pkgpls-get-nr64c56u.log",
+        "  | spec <- matern.spec(wave=spate.init(n=n,T=1)$wave,n=n,rho0=0.05,sigma2=1,norm=TRUE)",
+        "cpan:Redis::Fast talks to redis-server, which nobody asked for and was not installed for"
+        " it. If it is to be tried with one, in a single command: apt-get install -y"
+        " --no-install-recommends redis-server; redis-server --port 6390 --save '' --daemonize yes;"
+        " YOUR TEST at 127.0.0.1:6390; redis-cli -p 6390 shutdown nosave",
+        "installed: g++ gcc gfortran libblas-dev libfftw3-dev libgsl-dev liblapack-dev make pkgconf"
+        " r-base-core r-cran-lattice r-cran-matrix r-cran-mvtnorm r-cran-truncnorm cpanminus"
+        " libextutils-depends-perl libredis-fast-perl libxml2-dev patch perl-modules-5.40"
+        " r-cran-rserve ruby ruby-dev ruby-pkg-config ruby-rubygems",
+        "",
+    )
+)
+
+
+def _after_get(after=""):
+    return {
+        "hook_event_name": "PostToolUse",
+        "tool_name": "Bash",
+        "tool_input": {"command": "pkgpls get cpan:Redis::Fast"},
+        "tool_response": {"stdout": _REPORT + after, "stderr": ""},
+    }
+
+
+def _knows_redis():
+    names = {"libGL.so.1": "libgl1", "bin:redis-server": "redis-server"}
+    write_map(distro.DATA / "ubuntu-24.04.txt.gz", names)
+
+
+def test_the_report_of_get_is_not_read_as_an_error(capsys):
+    _knows_redis()
+    # luna and Haiku 5.5 installed redis-server, which nobody had asked for, because of this answer
+    assert call(_after_get(), capsys) == (0, None)
+
+
+def test_what_failed_beside_a_report_of_get_is_still_read(capsys):
+    _knows_redis()
+    lacks = (
+        "./app: error while loading shared libraries: libGL.so.1: cannot open shared object file:"
+        " No such file or directory\n"
+    )
+    _, said = call(_after_get(after=lacks), capsys)
+    assert "libGL.so.1" in json.dumps(said)
+    assert "redis-server" not in json.dumps(said)
