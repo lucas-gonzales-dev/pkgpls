@@ -308,6 +308,8 @@ def how_to_use(kind: str, name: str) -> str:
                 r"^(?:```|~~~| {4}\S|\t\S)", said := Path(path).read_text(errors="replace"), re.M
             ) and not _example(said):
                 return "the methods below, for its README shows no use"
+            if not _example(said) and (found := _of_examples(Path(path).parent)):
+                return f"{found[0]}, an example that it brings, not run here"
     return path
 
 
@@ -325,6 +327,8 @@ def usage(kind: str, name: str) -> list[str]:
             with contextlib.suppress(OSError):
                 if shown := _example(Path(path).read_text(errors="replace")):
                     return [*_short(shown), *_gave(name)]
+            if found := _of_examples(Path(path).parent):
+                return _short(found[1])
         script = "before = Object.constants\n" + RUBY_LOADS.format(name) + _RUBY_HAS
         _, said = _said(["ruby", "-e", script], name, "/")
         needs = re.findall(r"^pkgpls-require (\S+)$", said, re.M)
@@ -399,6 +403,49 @@ def _example(readme: str) -> list[str]:
     if found := re.search(r"^=+ *SYNOPSIS:? *\n(.*?)(?=^=|\Z)", readme, re.M | re.S | re.I):
         return [line for line in found[1].splitlines() if line[:1] in " \t" and line.strip()]
     return []
+
+
+# rroonga, curses, cairo and ffi-rzmq show no use in the README and bring a folder of examples.
+# luna took 13 commands to find how rroonga makes a table, and its example/bookmark.rb has it
+_OF_RUBY = (
+    "Array|Class|Dir|ERB|File|FileUtils|Hash|IO|Logger|Module|Mutex|OptionParser|Pathname|Process"
+    "|Queue|Regexp|Set|String|StringIO|Struct|Tempfile|Thread|Time|URI"
+)
+_BEGINS = re.compile(
+    rf"(?<![\w:])(?!(?:{_OF_RUBY})\b)[A-Z]\w*(?:::[A-Z]\w*)*\.(?:create|new|open|init\w*)\b"
+)
+_USES = re.compile(rf"(?<![\w:])(?!(?:{_OF_RUBY})\b)[A-Z]\w*(?:::[A-Z]\w*|\.\w+|\[)")
+_REQUIRES = re.compile(r"require\s+[\"']([\w/-]+)[\"']\s*$")
+MAX_EXAMPLES = 400
+
+
+def _of_examples(folder: Path) -> tuple[Path, list[str]] | None:
+    """Of the examples that a gem brings the one that uses most of it, from where it first makes
+    something: what is before that is mostly paths and options."""
+    best: tuple[int, Path, list[str]] | None = None
+    paths = (
+        path
+        for kind in ("example", "examples", "sample", "samples")
+        for path in folder.glob(f"{kind}/**/*.rb")
+    )
+    for path in sorted(paths)[:MAX_EXAMPLES]:
+        try:
+            lines = path.read_text(errors="replace")[:MAX_SAID].splitlines()
+        except OSError:
+            continue
+        lines = [line for line in lines if line.strip() and not line.lstrip().startswith("#")]
+        asks = [
+            line  # an example of cairo is one of gtk2 first
+            for line in lines
+            if (asked := _REQUIRES.match(line)) and (folder / f"lib/{asked[1]}.rb").exists()
+        ]
+        first = next((i for i, line in enumerate(lines) if _BEGINS.search(line)), None)
+        if first is None or not asks:
+            continue
+        much = len(set(_USES.findall("\n".join(lines[first:]))))
+        if best is None or much > best[0]:
+            best = much, path, [asks[0], *lines[first:]]
+    return best[1:] if best else None
 
 
 def _short(lines: Sequence[str]) -> list[str]:

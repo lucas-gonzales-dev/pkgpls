@@ -222,3 +222,38 @@ def test_the_synopsis_of_a_readme_of_hoe_is_shown(monkeypatch, tmp_path):
     shown = "\n".join(tried.usage("gem", "xmlhash"))
     assert "ret = parse(" in shown and "'who' => 'world'" in shown
     assert "libxml2" not in shown
+
+
+def test_the_example_that_a_gem_brings_is_shown_when_its_readme_has_none(monkeypatch, tmp_path):
+    # As rroonga 16.1.8: the README shows how to install it, and example/bookmark.rb how to use it
+    (tmp_path / "README.md").write_text("# rroonga\n\n```console\nsudo gem install rroonga\n```\n")
+    (tmp_path / "example").mkdir()
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib/groonga.rb").write_text("")
+    (tmp_path / "example/bookmark.rb").write_text(
+        """#!/usr/bin/env ruby
+$LOAD_PATH.unshift(File.join(File.dirname(__FILE__), "..", "lib"))
+require "groonga"
+require "time"
+Groonga::Context.default_options = {:encoding => :utf8}
+path = File.new("db").path
+p Groonga::Database.create(:path => path)
+# a comment
+p Groonga::Schema.create_table("Items", :type => :hash)
+p(items = Groonga["Items"])
+"""
+    )
+    (tmp_path / "example/other.rb").write_text('require "groonga"\nGroonga::Logger.new\n')
+    (tmp_path / "example/window.rb").write_text(
+        'require "gtk2"\nw = Gtk::Window.new\nGtk::Label.new\nGtk::Box.new\nGtk.main\n'
+    )
+    (tmp_path / "example/none.rb").write_text('puts "nothing"\n')
+    monkeypatch.setattr(tried, "manual", lambda kind, name: str(tmp_path / "README.md"))
+    assert tried.usage("gem", "rroonga") == [
+        'require "groonga"',
+        "p Groonga::Database.create(:path => path)",
+        'p Groonga::Schema.create_table("Items", :type => :hash)',
+        'p(items = Groonga["Items"])',
+    ]
+    how = tried.how_to_use("gem", "rroonga")
+    assert how == f"{tmp_path}/example/bookmark.rb, an example that it brings, not run here"
