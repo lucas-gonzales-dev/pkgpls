@@ -24,7 +24,16 @@ from urllib.error import HTTPError
 from .distro import Distro
 from .needs import named, needs_of
 from .runner import forecast_of
-from .sources import COMPILED, MAX_SOURCE, calls_of_r, fetched, names_of_source
+from .sources import (
+    COMPILED,
+    MAX_SOURCE,
+    asked_of_system,
+    calls_of_r,
+    description_of,
+    fetched,
+    names_of_source,
+)
+from .survey import provider
 
 CRAN = "https://cloud.r-project.org"
 _GEMS = "https://rubygems.org/"
@@ -50,6 +59,7 @@ class Source:
     ready: bool = False  # its own index has it compiled
     unread: str = ""  # why nothing is known of it
     versions: dict[str, str] = field(default_factory=dict)  # of CRAN: its own, and what it brings
+    declares: list[str] = field(default_factory=list)  # what its author says that it needs
 
 
 def _unread(why: str) -> Source:
@@ -104,6 +114,7 @@ def _of_cran(name: str, get: Get, index: dict[str, dict[str, str]]) -> Source:
     source.versions = {each: index[each]["Version"] for each in (name, *others)}
     if index[name].get("NeedsCompilation") == "yes":
         archive = get(f"{CRAN}/src/contrib/{name}_{index[name]['Version']}.tar.gz")
+        source.declares = asked_of_system(description_of(archive))
         source.asks = [*names_of_source(archive), COMPILED]
         suggested = set(_named(index[name].get("Suggests", ""))) & index.keys()
         source.uses = [
@@ -198,7 +209,9 @@ def _runs_here(wheel: str) -> bool:
 
 def packages_for(kind: str, name: str, source: Source, distro: Distro) -> set[str]:
     """Those that its source both includes a header of and links with, or that its recipe has and
-    the source speaks of: one word alone is often of an optional part, or of another system."""
+    the source speaks of: one word alone is often of an optional part, or of another system. What
+    its author declares is enough alone."""
     recipe = {} if source.ready else needs_of([named(f"{kind}:{name}")], distro)
     needs = next(iter(recipe.values()), {})
-    return forecast_of(needs, source.asks, distro) if source.asks else set()
+    declared = {package for name in source.declares if (package := provider(name, distro))}
+    return declared | (forecast_of(needs, source.asks, distro) if source.asks else set())

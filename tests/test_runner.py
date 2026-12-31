@@ -4583,12 +4583,18 @@ def test_r_that_ends_well_without_having_installed_is_a_failure():
 
 def test_r_installs_several_at_once_and_one_by_one_when_the_memory_ends(monkeypatch):
     monkeypatch.setattr(runner, "width_of_machine", lambda: 3)
+    monkeypatch.setattr(runner, "_processors", lambda: {0, 1, 2})
+    monkeypatch.setattr(runner, "_free", lambda: 1 << 34)
+    monkeypatch.delenv("CMAKE_BUILD_PARALLEL_LEVEL", raising=False)
     monkeypatch.delenv("R_PROFILE_USER", raising=False)
     machine = Machine({"x": "g++: fatal error: Killed signal terminated program cc1plus"})
     machine.run(R)
     [first, second] = [call for call in machine.calls if "LANGUAGE=en" in call]
     assert any(word.startswith("R_PROFILE_USER=") for word in first)
     assert not any(word.startswith("R_PROFILE_USER=") for word in second)
+    # And CMake, that otelsdk builds with, is told of the processors in the first only
+    assert "CMAKE_BUILD_PARALLEL_LEVEL=3" in first
+    assert not any(word.startswith("CMAKE_BUILD_PARALLEL_LEVEL=") for word in second)
 
 
 def test_only_what_failed_in_r_is_read_and_shown():

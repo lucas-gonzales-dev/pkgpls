@@ -33,6 +33,8 @@ SHELLS = {"Bash", "run_shell_command"}  # the second in Gemini CLI and Qwen Code
 # Words that every error the reader knows contains (a test holds them to that). Output without
 # any of them is answered before the package maps are loaded: most commands are fine.
 SIGNS = (
+    ") was not imported",
+    "but this file does not exist",
     "Can't locate ",
     "Unable to load dynamic library",
     "execvp",

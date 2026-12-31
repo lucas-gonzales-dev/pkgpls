@@ -75,6 +75,7 @@ _SAYS_VERSION = {
     "gem": ["ruby", "-e", "print RUBY_VERSION"],
 }
 AT_ONCE = 60  # packages in one question to the package manager
+MAX_BACK = 3  # dependencies of a package of CRAN that go back a release
 MAX_READ = 40  # sources of what others bring
 MANY_OF_CPAN = 8  # to build one after another, so that they begin before the packages of R come
 _OF_SYSTEM = ("/usr/bin/", "/bin/", "/usr/sbin/")
@@ -330,11 +331,42 @@ def get(
             began = time.monotonic()
             report = make(building(kind, [one.name for one in ones], python))
             failed = look(ones, KINDS[kind])
-            if failed and time.monotonic() - began < WORTH_ANOTHER:
+            took = time.monotonic() - began
+            if kind == "cran" and failed:
+                failed = without_newest(failed, report.log.read_text(errors="replace"))
+            if failed and took < WORTH_ANOTHER:
                 failed = [one for one in failed if not from_the_past(one)]
             if failed:
                 got.reports.append(report)
             completed(kind, ones, report.log.read_text(errors="replace"))
+
+        def without_newest(ones: list[Wanted], said: str) -> list[Wanted]:
+            """Those that do not load still, when what they depend on goes back a release: neojags
+            is fine on Debian 13, and the rjags of today asks for a JAGS that is not there."""
+            back: dict[str, Older] = {}
+            here = own_version("cran")
+            while here and len(back) < MAX_BACK:
+                waiting = [one for one in ones if waits_for_another(one.name, said)]
+                guilty = [name for name in failed_alone(said) if name not in back]
+                guilty = [name for name in guilty if name not in {one.name for one in ones}]
+                if not waiting or not guilty:
+                    break
+                if not (release := past("cran", guilty[0], here)):
+                    break
+                back[guilty[0]] = release
+                say(progress, f"{guilty[0]}: {release.why}, trying {release.version}")
+                make(building_older(Wanted("cran", guilty[0]), release, repository or CRAN))
+                report = make(building("cran", [one.name for one in waiting], python))
+                said = report.log.read_text(errors="replace")
+                look(waiting, KINDS["cran"])
+                for one in waiting:
+                    if not one.error:
+                        older_ones = (
+                            f"{name} {r.version}, for {r.why}" for name, r in back.items()
+                        )
+                        one.origin += f", with {', '.join(older_ones)}"
+                ones = [one for one in ones if one.error]
+            return ones
 
         def from_the_past(one: Wanted) -> bool:
             """Whether an older release loads, where the newest does not."""
@@ -572,7 +604,8 @@ def get(
                     log.write(f"# {kind}:{name} was not read, {source.unread}\n".encode())
                 for package in packages_for(kind, name, source, distro):
                     packages.add(package)
-                    words = [w for w in source.asks if provider(w, distro) == package]
+                    said_by = [*source.declares, *source.asks]
+                    words = [w for w in said_by if provider(w, distro) == package]
                     said = f"{words[0]}, in " if words else ""
                     got.why.setdefault(package, f"{said}the source of {kind}:{name}")
                 if kind == "cran" and name in at_posit:
@@ -745,12 +778,14 @@ def quicker(kind: str, most: int, folder: str) -> list[str]:
     if most < 2:
         return []
     said = [f"MAKEFLAGS=-j{most}{_WITHOUT_DEBUG.get(kind, '')}"] if kind != "pypi" else []
+    if "CMAKE_BUILD_PARALLEL_LEVEL" not in os.environ:  # what builds with CMake does not read them
+        said.append(f"CMAKE_BUILD_PARALLEL_LEVEL={most}")
     own = "R_MAKEVARS_USER" in os.environ or (Path.home() / ".R/Makevars").exists()
     if kind == "cran" and not own:
         flags = Path(folder, "Makevars")
         flags.write_text(_NO_DEBUG)
         said.append(f"R_MAKEVARS_USER={flags}")
-    return ["env", *said] if said else []
+    return ["env", *said]
 
 
 # Debian's Perl compiles with -g too, and Ruby with -ggdb3. PERLTYPE is empty, and comes after the
@@ -824,6 +859,21 @@ def own_version(kind: str) -> str:
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return done.stdout.strip() if re.fullmatch(r"[\d.]+", done.stdout.strip()) else ""
+
+
+def failed_alone(said: str) -> list[str]:
+    """The packages that R could not build for a reason of their own, in the order it tried."""
+    found = re.findall(r"^ERROR: [a-z ]+ failed for package .([\w.]+).$", said, re.M)
+    return list(dict.fromkeys(found))
+
+
+def waits_for_another(name: str, said: str) -> bool:
+    """Whether R did not try to build this one, for what it depends on is not there."""
+    return bool(
+        re.search(
+            rf"^ERROR: dependenc.* not available for package .{re.escape(name)}.$", said, re.M
+        )
+    )
 
 
 def building_older(one: Wanted, release: Older, at: str = CRAN) -> list[str]:

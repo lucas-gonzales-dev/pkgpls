@@ -55,6 +55,19 @@ def distros(monkeypatch):
         ("Package 'libffi', required by 'virtual:world', not found", ["libffi.pc"]),
         ("The system library `openssl` required by crate `openssl-sys`", ["openssl.pc"]),
         ('ERROR: Dependency "cairo" not found, tried pkgconfig', ["cairo.pc"]),
+        # otelsdk 0.3.0 of CRAN, Debian 13, when only libprotobuf-dev was there
+        (
+            "CMake Error at cmake/protobuf.cmake:73 (message):\n"
+            "  A required protobuf target (protobuf::protoc) was not imported\n",
+            ["bin:protoc"],
+        ),
+        ("  A required protobuf target (protobuf::libprotobuf) was not imported\n", []),
+        (
+            "CMake Error at /usr/lib/cmake/protobuf/protobuf-targets.cmake:71 (message):\n"
+            '  The imported target "protobuf::protoc" references the file\n\n'
+            '     "/usr/bin/protoc"\n\n  but this file does not exist.  Possible reasons:\n',
+            ["bin:protoc"],
+        ),
         # pip install from source, Debian 13 (tests/e2e/pip-source.sh)
         ('meson.build:31:12: ERROR: Dependency "cairo" not found (tried pkg-config)', ["cairo.pc"]),
         (

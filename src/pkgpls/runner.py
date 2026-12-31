@@ -183,6 +183,7 @@ _PIP_VALUES |= {"--python", "--progress-bar", "--cache-dir", "--config-settings"
 # And those that change what is built, not where it goes
 _BUILD_OPTIONS = {"-c", "-i", "-f", "--no-binary", "--only-binary", "--index-url", "--constraint"}
 _BUILD_OPTIONS |= {"--extra-index-url", "--find-links", "--config-settings", "--cache-dir"}
+MEMORY_OF_A_FILE = 520 * 1024 * 1024  # the largest of 48 files of C++ took 469 MB
 MEMORY_OF_A_BUILD = 1536 * 1024 * 1024  # what takes more is seen by memory.py in time
 WAIT = 5  # seconds between two looks at the free memory
 _NOT_TO_BE_KILLED = {"sudo", "apt-get", "dnf", "yum", "zypper", "pacman", "apk", "xbps-install"}
@@ -1434,6 +1435,11 @@ def run(
                 profiles.append(tempfile.mkdtemp(prefix="pkgpls-r-"))
                 Path(profiles[0], "profile.R").write_text(_R_PROFILE.format(width))
                 extra[_R_USER] = str(Path(profiles[0], "profile.R"))
+            files = min(len(_processors()), _free() // MEMORY_OF_A_FILE)
+            if files > 1 and _CMAKE_JOBS not in os.environ:
+                # otelsdk compiles one file at a time if nobody says more, as CRAN asks: 347 s and
+                # not 157, on four processors
+                extra[_CMAKE_JOBS] = str(files)
         shims: list[str] = []  # the folder with a pkg-config that takes two options in one word
 
         def of_its_parts(text: str) -> bool:
@@ -1455,6 +1461,10 @@ def run(
                     wrapper.write_text(_PKG_CONFIG.format(shlex.quote(program)))
                     wrapper.chmod(0o755)
                 say(progress, "pkg-config takes two options in one word, for this build only")
+                return True
+            if _NO_MEMORY.search(text) and extra.pop(_CMAKE_JOBS, ""):
+                extra.pop(_R_USER, "")
+                say(progress, "no memory for several files at once: one after another")
                 return True
             if _NO_MEMORY.search(text) and extra.pop(_R_USER, ""):
                 say(progress, "no memory for several packages of R at once: one after another")

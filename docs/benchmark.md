@@ -632,6 +632,23 @@ differ much, for some of them bring all that Debian recommends beside R, LaTeX i
 less than before**. Claude Haiku 5.5 took 155 s in its first round, where it had 736, and waited for no server. Its second round does not count:
 the limit of our account ended it before its first command.
 
+**Set 14, projects never tried** (Rglpk, otelsdk, neojags, Git::Raw, PDL::Opt::GLPK, cmetrics), drawn and frozen on 2026-12-31, on the same Debian 13,
+with the goal of 60% less time in the sum of two rounds. pkgpls is installed and nobody names it; Claude has the plugin. **Lost by all three.**
+
+| Model | With nothing | With pkgpls | Time | Input tokens | Cost | Goal of 60% |
+|---|---|---|---|---|---|---|
+| gpt-6-luna | 758 + 736 s | 695 + 471 s | -22% | 8.03 → 3.45 M, see below | | **lost** |
+| Claude Haiku 5.5 | 982 + 787 s | 625 + 606 s | -30% | 4.70 → 2.87 M, -39% | $0.103 → $0.072 | **lost** |
+| Claude Sonnet 5.6 | 861 + 860 s | 717 + 521 s | -28% | 0.94 → **1.13 M**, +20% | $0.621 → $0.582 | **lost** |
+
+- All six projects work in the twelve runs, and `get` was used in the six with pkgpls.
+- `get` brought four of the six in some 110 s. otelsdk lacked the program `protoc`, and what CMake said of it was not read. neojags wanted an older
+  rjags, and `get` went back only on neojags itself. Each model then did both by hand.
+- otelsdk is most of what is left: it compiles one file at a time unless it is told of more processors, and took each agent 5 to 8 minutes.
+- luna without pkgpls read 6.10 M tokens in one round and 1.93 M in the other, so no gain in tokens is claimed for it.
+- Corrected after the set, and tried once with no agent on a clean Debian 13: one `get` brought the six, each passed its check, in 277 s. The projects are
+  no longer unseen, so this says that the lacks were repaired, and nothing of the goal.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

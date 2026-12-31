@@ -5,7 +5,7 @@ import tarfile
 
 import pytest
 
-from pkgpls.older import allows, older, perl_numbers
+from pkgpls.older import _before, allows, older, perl_numbers
 
 CRAN = "https://cloud.r-project.org/src/contrib"
 
@@ -129,3 +129,9 @@ def test_no_answer_is_none():
 )
 def test_what_a_version_allows(asked, here, fits):
     assert allows(asked, here) == fits
+
+
+def test_a_release_of_cran_with_a_dash_is_of_the_series_before_it():
+    past = ["4-16", "4-17", "4-18", "5-5"]
+    assert _before("5-6", past)[0] == "4-18"  # rjags 5 wants JAGS 5
+    assert _before("2.3.1-1", ["2.2.2-5", "2.3.0-5"])[0] == "2.2.2-5"  # runjags

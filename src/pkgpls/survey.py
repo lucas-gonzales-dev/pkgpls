@@ -398,6 +398,14 @@ _ERRORS: list[tuple[re.Pattern[str], str | Callable[[str], str]]] = [
             rf"cannot read spec file {_QUOTE}/usr/lib/rpm/redhat/(redhat-[\w-]{{1,40}}){_QUOTE}",
             "{}",
         ),
+        # opentelemetry-cpp, in otelsdk of CRAN: "A required protobuf target (protobuf::protoc)"
+        (rf"target \(\w+::(?!lib)({_PROGRAM})\) was not imported", "bin:{}"),
+        # CMake's own, when a -dev package names a program that is in another package
+        (
+            r"The imported target \"[^\"\n]{1,80}\" references the file\s{1,20}"
+            rf"\"/usr/bin/({_PROGRAM})\"\s{{1,20}}but this file does not exist",
+            "bin:{}",
+        ),
         # Ubuntu's command-not-found, in any language: the program, then how to install it
         (rf"'({_PROGRAM})'[^\n]{{1,120}}:\n{{1,2}}sudo (?:apt|snap) {{1,2}}install ", "bin:{}"),
         (rf'exec: \\?"({_PROGRAM})\\?": executable file not found in \$PATH', "bin:{}"),  # Go

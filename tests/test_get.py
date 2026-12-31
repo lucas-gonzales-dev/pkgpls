@@ -406,15 +406,17 @@ def test_the_log_has_the_reason_of_each_package(tmp_path):
 def test_a_build_of_many_files_uses_the_processors(monkeypatch, tmp_path):
     monkeypatch.setattr(get.Path, "home", lambda: tmp_path)
     monkeypatch.delenv("R_MAKEVARS_USER", raising=False)
-    env, jobs, flags = get.quicker("cran", 3, str(tmp_path))
-    assert (env, jobs) == ("env", "MAKEFLAGS=-j3")
+    monkeypatch.delenv("CMAKE_BUILD_PARALLEL_LEVEL", raising=False)
+    cmake = "CMAKE_BUILD_PARALLEL_LEVEL=3"  # otelsdk builds with it, and one file at a time
+    env, jobs, level, flags = get.quicker("cran", 3, str(tmp_path))
+    assert (env, jobs, level) == ("env", "MAKEFLAGS=-j3", cmake)
     assert "CXX17FLAGS += -g0" in Path(flags.partition("=")[2]).read_text()
-    assert get.quicker("gem", 3, "") == ["env", "MAKEFLAGS=-j3 -- debugflags=-g0"]
-    assert get.quicker("cpan", 3, "") == ["env", "MAKEFLAGS=-j3 -- PERLTYPE=-g0"]
+    assert get.quicker("gem", 3, "") == ["env", "MAKEFLAGS=-j3 -- debugflags=-g0", cmake]
+    assert get.quicker("cpan", 3, "") == ["env", "MAKEFLAGS=-j3 -- PERLTYPE=-g0", cmake]
     assert get.quicker("cran", 1, str(tmp_path)) == []
     (tmp_path / ".R").mkdir()
     (tmp_path / ".R/Makevars").write_text("CFLAGS = -O3")  # the user's own flags stay
-    assert get.quicker("cran", 3, str(tmp_path)) == ["env", "MAKEFLAGS=-j3"]
+    assert get.quicker("cran", 3, str(tmp_path)) == ["env", "MAKEFLAGS=-j3", cmake]
     assert "Ncpus = 3)" in get.building("cran", ["fw"], jobs=3)[-1]
     assert "Ncpus" not in get.building("cran", ["fw"])[-1]
 
@@ -504,6 +506,57 @@ def test_an_older_release_gets_in_where_the_newest_does_not(tmp_path, monkeypatc
     got = system.get("gem:fw", past=lambda kind, name, here: Older("1", "2", "2 does not"))
     assert got.wanted[0].error == "it does not load"
     assert system.built[-1][-3:] == ["fw", "-v", "1"] and got.reports
+
+
+JAGS = (
+    "configure: error: pkg-config found JAGS 4.3.2 but rjags requires JAGS 5.x.y\n"
+    "ERROR: configuration failed for package \u2018rjags\u2019\n"
+)
+RUNJAGS = "ERROR: compilation failed for package \u2018runjags\u2019\n"
+WAITS = "ERROR: dependency \u2018runjags\u2019 is not available for package \u2018neojags\u2019\n"
+
+
+def test_what_a_package_depends_on_goes_back_a_release(tmp_path, monkeypatch):
+    # neojags 0.1.8 on Debian 13, that has JAGS 4: rjags and runjags go back, and it does not
+    monkeypatch.setattr(get, "own_version", lambda kind: "4.5.0")
+    system = System(tmp_path, {})
+    releases = {
+        "rjags": Older("4-18", "5-6", "5-6 does not build here", "https://x/rjags_4-18.tar.gz"),
+        "runjags": Older("2.2.2-5", "2.3.1-1", "2.3.1-1 does not build here", "https://x/runjags"),
+    }
+    asked, gone_back = [], []
+    real = system.build
+
+    def build(command, distro, **more):
+        report = real(command, distro, **more)
+        for name, release in releases.items():
+            if release.address in command[-1]:
+                gone_back.append(name)
+                return report
+        if len(gone_back) == 2:
+            system.here.add("cran:neojags")
+        report.log.write_text(JAGS + RUNJAGS + WAITS)
+        return report
+
+    def past(kind, name, here):
+        asked.append(name)
+        return releases.get(name)
+
+    got = system.get("cran:neojags", build=build, past=past)
+    assert asked == gone_back == ["rjags", "runjags"]
+    assert get.told(got)[0] == (
+        "cran:neojags  loads, 1.0, CRAN, with rjags 4-18, for 5-6 does not build here,"
+        " runjags 2.2.2-5, for 2.3.1-1 does not build here"
+    )
+    assert not got.reports
+
+
+def test_only_what_waits_for_another_makes_a_dependency_go_back():
+    assert get.failed_alone(JAGS + RUNJAGS + WAITS + JAGS) == ["rjags", "runjags"]
+    lazy = "ERROR: lazy loading failed for package \u2018runjags\u2019\n"  # with rjags 4-18
+    assert get.failed_alone(JAGS + lazy + WAITS) == ["rjags", "runjags"]
+    assert get.waits_for_another("neojags", JAGS + RUNJAGS + WAITS)
+    assert not get.waits_for_another("runjags", JAGS + RUNJAGS + WAITS)
 
 
 def test_the_log_says_what_the_machine_waited_for_and_what_was_repaired(tmp_path):

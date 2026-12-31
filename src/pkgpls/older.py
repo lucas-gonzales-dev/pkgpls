@@ -70,8 +70,13 @@ def allows(asked: str, here: str) -> bool:
 def _before(newest: str, versions: Sequence[str]) -> list[str]:
     """The older ones, the last of the series before it first."""
     past = sorted({v for v in versions if numbers(v) < numbers(newest)}, key=numbers, reverse=True)
-    series = numbers(newest)[:2]
-    return sorted(past, key=lambda version: numbers(version)[:2] == series)  # sorted() is stable
+    # sorted() is stable
+    return sorted(past, key=lambda version: _series(version) == _series(newest))
+
+
+def _series(version: str) -> list[int]:
+    """2.3 of 2.3.1-1, and 5 of the 5-6 of rjags, whose 5-5 wants the same JAGS 5."""
+    return numbers(version.rpartition("-")[0] or version)[:2]
 
 
 def _of_gem(name: str, here: str, get: Callable[[str], bytes]) -> Older | None:

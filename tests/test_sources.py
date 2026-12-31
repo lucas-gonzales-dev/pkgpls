@@ -300,3 +300,26 @@ def test_the_config_program_that_a_configure_looks_for_is_told():
     assert find("set dummy gsl-config; ac_word=$2") == ["gsl-config"]
     assert find("AC_PATH_TOOL([PKG_CONFIG], [pkg-config])\nset dummy pkg-config;") == []
     assert find("set dummy curl-config; ac_word=$2") == []
+
+
+def test_what_a_package_of_r_says_that_it_asks_of_the_system():
+    def asked(says):
+        return sources.asked_of_system(f"Package: x\nSystemRequirements: {says}\nImports: a")
+
+    # otelsdk, glpsol and RAppArmor of CRAN
+    assert asked("cmake, protobuf-compiler, libprotobuf, libcurl,\n        zlib, GNU make") == [
+        "bin:cmake",
+        "package:protobuf-compiler",
+        "-lprotobuf",
+        "-lcurl",
+    ]
+    assert asked("GLPK (>= 5.0): libglpk-dev (deb), glpk-devel (rpm), glpk (brew)") == [
+        "package:libglpk-dev"
+    ]
+    assert asked("linux (>= 3.0), libapparmor-dev") == ["package:libapparmor-dev"]
+    assert asked("libpng (>= 1.6)") == ["-lpng"]
+    assert asked("Cargo (Rust's package manager), rustc >= 1.80.0, xz") == ["bin:cargo"]
+    # What is not always needed is not brought
+    assert asked("rustc & cargo if building from source") == []
+    assert asked("C++17, libtiff (optional), libssl-dev for the tests") == []
+    assert sources.asked_of_system("Package: x\nImports: a") == []

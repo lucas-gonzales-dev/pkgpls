@@ -155,6 +155,9 @@ def test_a_config_program_and_a_header_of_one_library_bring_it():
     asks = ["bin:gsl-config", "gsl/gsl_rng.h", "stdio.h"]
     assert upstream.packages_for("cran", "x", upstream.Source(asks), debian) == {"libgsl-dev"}
     assert upstream.packages_for("cran", "x", upstream.Source(asks[:1]), debian) == set()
+    # But what its author declares is enough alone, as protobuf-compiler of otelsdk
+    said = upstream.Source(asks[:1], declares=["-lgsl"])
+    assert upstream.packages_for("cran", "x", said, debian) == {"libgsl-dev"}
 
 
 def test_a_module_of_perl_with_c_says_that_it_is_compiled():

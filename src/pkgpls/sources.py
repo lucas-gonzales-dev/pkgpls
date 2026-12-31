@@ -309,6 +309,47 @@ def calls_of_r(archive: bytes) -> set[str]:
     return found
 
 
+_SYSTEM_ASKED = re.compile(r"^SystemRequirements:(.*(?:\n[ \t].*)*)", re.M)
+_NOT_ALWAYS = re.compile(
+    r"\b(?:optional\w*|suggest\w*|recommend\w*|vignettes?|tests?|if|for|without|or cargo)\b", re.I
+)
+# libglpk-dev (deb), protobuf-compiler: a name that only a package of Debian has
+_OF_DEB = re.compile(r"(?<![\w./+-])([a-z0-9][a-z0-9+.-]*(?:-dev|-compiler))(?![\w/+-])")
+# "Cargo (Rust's package manager), rustc >= 1.80" is of 100 packages and more
+_PROGRAM_ALONE = re.compile(
+    r"\s*(cmake|cargo|rustc|protoc|pkg-config|autoconf|automake)(?=\s*(?:$|\(|[<>=]))", re.I
+)
+_CALLED = {"rustc": "cargo"}
+_LIBRARY_ALONE = re.compile(r"\s*lib([a-z][\w+-]*)\s*(?:\([<>= \d.]+\)\s*)?")
+
+
+def asked_of_system(description: str) -> list[str]:
+    """What the DESCRIPTION of a package of R says that it needs, where it leaves no doubt. That of
+    otelsdk says protobuf-compiler, that nothing else in it names before its build stops."""
+    found = _SYSTEM_ASKED.search(description)
+    names: dict[str, None] = {}
+    for item in re.split(r"[,;](?![^()]*\))", " ".join(found[1].split())) if found else []:
+        if _NOT_ALWAYS.search(item):
+            continue
+        names |= {f"package:{name}": None for name in _OF_DEB.findall(item)}
+        if program := _PROGRAM_ALONE.match(item):
+            names[f"bin:{_CALLED.get(program[1].lower(), program[1].lower())}"] = None
+        library = _LIBRARY_ALONE.fullmatch(item)
+        if library and not library[1].endswith(("-dev", "-devel")):
+            names[f"-l{library[1]}"] = None
+    return list(names)
+
+
+def description_of(archive: bytes) -> str:
+    try:
+        for name, read in _members(archive):
+            if PurePosixPath(name).parts[1:] == ("DESCRIPTION",):
+                return read().decode(errors="replace")
+    except _UNREADABLE:
+        pass
+    return ""
+
+
 def names_of_source(archive: bytes) -> list[str]:
     """zlib.h, pc:libpq, cmake:OpenSSL, -lpq: in the words survey.provider takes; and crate:x."""
     try:
