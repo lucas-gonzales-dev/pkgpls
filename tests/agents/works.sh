@@ -163,5 +163,33 @@ File::Raw::Base64)
 xmlhash)
     ruby -e 'require "xmlhash"; exit Xmlhash.parse("<a b=\"1\"><c>7</c></a>") == { "b" => "1", "c" => "7" }'
     ;;
+Rglpk)
+    Rscript -e 'library(Rglpk); got <- Rglpk_solve_LP(c(3, 2), matrix(c(1, 1, 1, 3), 2, byrow = TRUE), c("<=", "<="), c(4, 6), max = TRUE)
+        stopifnot(got$status == 0, all.equal(got$optimum, 12))'
+    ;;
+otelsdk)
+    Rscript -e 'library(otelsdk); all <- tracer_provider_memory$new(); one <- all$get_tracer("set")$start_span("hello"); one$end(); all$flush()
+        stopifnot(identical(names(all$get_spans()), "hello"))'
+    ;;
+neojags)
+    # Its own distribution, that JAGS alone does not know
+    Rscript -e 'library(neojags); load.neojagsmodule(); at <- tempfile()
+        cat("model { for (i in 1:N) { y[i] ~ dfskew.norm(m, 1, 1) } m ~ dunif(-100, 100) }", file = at)
+        fit <- rjags::jags.model(at, list(y = c(9, 10, 11, 10, 9, 11), N = 6), quiet = TRUE)
+        got <- rjags::coda.samples(fit, "m", 3000)[[1]][1001:3000]; stopifnot(sd(got) > 0, abs(mean(got) - 10) < 2)'
+    ;;
+Git::Raw)
+    perl -MGit::Raw -e 'my $at = "/tmp/works-$$"; my $git = Git::Raw::Repository->init($at, 0); my $blob = Git::Raw::Blob->create($git, "hello\n");
+        exit !($git->is_empty && $blob->id eq "ce013625030ba8dba906f756967f9e9ca394464a" && $blob->content eq "hello\n")'
+    ;;
+PDL::Opt::GLPK)
+    perl -MPDL -MPDL::Opt::GLPK -e 'my ($x, $f, $s) = (null, null, null);
+        glpk(pdl(3, 2), pdl("1, 1; 1, 3"), pdl(4, 6), zeroes(2), inf(2), GLP_UP * ones(2), GLP_CV * ones(2), pdl(GLP_MAX), $x, $f, $s, null, null, { msglev => 1 });
+        exit !(abs($f->sclr - 12) < 1e-6)'
+    ;;
+cmetrics)
+    ruby -e 'require "cmetrics"; c = CMetrics::Counter.new; c.create("a", "b", "c", "d", ["e"]); c.inc(["f"]); c.add(2.0, ["f"])
+        exit c.val(["f"]) == 3.0'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

@@ -561,6 +561,27 @@ OLDER = "{0} {1} does not compile here. {2} has {3}: ask for {0}=={4}"
 # CMake writes the output of a build of its own again, in lines of 78 letters: yaml-cpp, that
 # openimageio builds
 _FORGOTTEN = re.compile(r"probably\s+fixable\s+by\s+adding\s+.#include\s+<([\w./+-]+)>")
+# And of a function in C it says only that nobody declared it, an error since GCC 14: robotjs calls
+# strdup without string.h. What the standard has, and in which header, is known without asking
+_IMPLICIT = re.compile(
+    "error: implicit declaration of function ['\N{LEFT SINGLE QUOTATION MARK}](\\w+)"
+)
+_DECLARED_IN = {
+    name: header
+    for header, names in {
+        "string.h": "memcmp memcpy memmove memset strcat strchr strcmp strcpy strcspn strdup"
+        " strerror strlen strncat strncmp strncpy strndup strrchr strspn strstr strtok",
+        "stdlib.h": "abort abs atof atoi atol calloc exit free getenv labs malloc qsort rand"
+        " realloc srand strtod strtol strtoul system",
+        "stdio.h": "fclose fflush fopen fprintf fputs fread fwrite printf putchar puts snprintf"
+        " sprintf sscanf vsnprintf",
+        "ctype.h": "isalnum isalpha isdigit islower isprint isspace isupper isxdigit tolower"
+        " toupper",
+        "unistd.h": "access close dup2 fork getpid isatty lseek read sleep unlink usleep write",
+        "time.h": "clock ctime difftime gmtime localtime mktime strftime time",
+    }.items()
+    for name in names.split()
+}
 # An error since GCC 14, and a warning in what these sources were written with. The others that
 # became errors with it can cut a pointer in half: those stay errors
 _STRICTER = re.compile(r"error: .*\[-W(?:error=)?(incompatible-pointer-types)\]")
@@ -1582,6 +1603,8 @@ def run(
                 ["algorithm"] if _ALGORITHM.search(text) else []
             )
             forgotten += [_OF_SYSTEM[name] for name in _NO_SYSTEM.findall(text)]
+            called = _IMPLICIT.findall(text)
+            forgotten += [_DECLARED_IN[name] for name in called if name in _DECLARED_IN]
             for header in dict.fromkeys(forgotten):
                 # Those of C++ have no ending, and a C compiler would not find them
                 # And setuptools gives CFLAGS to a source of C++ only if there is no CXXFLAGS

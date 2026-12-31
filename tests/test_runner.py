@@ -1208,6 +1208,19 @@ def test_a_header_that_the_compiler_says_was_forgotten_is_given(monkeypatch):
     assert _built_once(error, "CXXFLAGS=-O2 -include cstdint", install=False)[0].code
 
 
+def test_a_function_of_the_standard_that_nobody_declared_gets_its_header(monkeypatch):
+    monkeypatch.delenv("CFLAGS", raising=False)
+    # robotjs 0.9.1 on Arch, found by adjenk; one that is not of the standard stays an error
+    error = (
+        "../src/xdisplay.c:53:23: error: implicit declaration of function \u2018{}\u2019"
+        " [-Wimplicit-function-declaration]\n"
+    )
+    report, _ = _built_once(error.format("strdup"), "CFLAGS=-O2 -include string.h")
+    assert report.code == 0
+    report, calls = _built_once(error.format("Py_Thing"), "never")
+    assert report.code and not any("-include" in word for argv in calls for word in argv)
+
+
 def test_the_users_own_flags_stay(monkeypatch):
     monkeypatch.setenv("CFLAGS", "-O1")
     error = "a.c:1:2: error: passing argument 1 from [-Wincompatible-pointer-types]\n"
