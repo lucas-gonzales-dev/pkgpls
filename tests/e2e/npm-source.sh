@@ -1,10 +1,11 @@
 #!/bin/sh
 # npm packages with native code that need system libraries, built from source as an agent with
 # pkgpls would: npm install, let pkgpls read the failure, install what it names, try again.
-# Run as root in a throwaway Debian, Fedora or Alpine with this repository at /src:
+# Run as root in a throwaway Debian, Fedora, Alpine or Arch with this repository at /src:
 #   docker run --rm -v "$PWD:/src:ro" debian:13 sh /src/tests/e2e/npm-source.sh
 #   docker run --rm -v "$PWD:/src:ro" fedora:45 sh /src/tests/e2e/npm-source.sh
 #   docker run --rm -v "$PWD:/src:ro" alpine:3.25 sh /src/tests/e2e/npm-source.sh
+#   docker run --rm -v "$PWD:/src:ro" archlinux sh /src/tests/e2e/npm-source.sh
 # Prints one line per package: OK and the rounds it took, or where it stopped.
 set -u
 logs=${LOGS:-/tmp} # where the log of every failed round is kept
@@ -21,6 +22,14 @@ elif command -v dnf >/dev/null; then
     installed() { rpm -qa --qf '%{NAME}\n' | sort -u; }
     purge() { dnf remove -qy "$@" >/dev/null 2>&1; }
     install nodejs npm nodejs-devel python3 gcc-c++ make
+elif command -v pacman >/dev/null; then
+    pacman -Syu --noconfirm >/dev/null 2>&1 || { echo "pacman -Syu failed" && exit 1; }
+    install() { pacman -S --noconfirm --needed "$@" >/dev/null 2>&1; }
+    installed() { pacman -Qq | sort; }
+    # no -s: the list already holds every added package, and -s could take one from the image
+    purge() { pacman -Rn --noconfirm "$@" >/dev/null 2>&1; }
+    # nodejs holds Node's own headers too
+    install nodejs npm python base-devel
 else
     install() { apk add -q "$@" >/dev/null 2>&1; }
     installed() { apk info -q | sort; }
