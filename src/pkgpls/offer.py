@@ -105,14 +105,18 @@ def early(names: Sequence[str]) -> str:
         return ""
     return (
         "If it is to install projects of CRAN, CPAN or RubyGems, install nothing before: one"
-        f" `pkgpls get{_no_posit(['cran:'])} cran:NAME cpan:NAME gem:NAME`, with all of them, does"
+        " `pkgpls get cran:NAME cpan:NAME gem:NAME`, with all of them, does"
         " it all. It brings the language, installs what they want, builds them side by side, and"
-        f" loads and tests each one. {_SOURCES}"
+        f" loads and tests each one. {_SOURCES} {_POSIT}"
     )
 
 
 # Sonnet 5.6 looked at the command, saw that it can use Posit, which its user had not named, and
 # built all by hand. Who is offered a command that nobody asked for must know where it takes things
+_POSIT = (
+    "The exception is R: where Posit has a package compiled for this system it takes that, and does"
+    " not compile it for minutes. If they must come from CRAN itself, add --no-posit."
+)
 _SOURCES = (
     "It takes a project from the distribution's own repositories where they have it, and where they"
     " do not it runs R's install.packages, cpanm or gem itself, from CRAN, CPAN or rubygems.org and"
@@ -132,8 +136,8 @@ def for_projects(packages: Sequence[str]) -> str:
         return ""
     return (
         "If this is for projects of CRAN, CPAN or RubyGems, it is not needed: `pkgpls get"
-        " --no-posit cran:NAME cpan:NAME gem:NAME`, with all of them, installs the language and"
-        " what they want while it builds them."
+        " cran:NAME cpan:NAME gem:NAME`, with all of them, installs the language and what they want"
+        f" while it builds them. {_POSIT}"
     )
 
 

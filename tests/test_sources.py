@@ -62,6 +62,17 @@ def test_a_gem_that_builds_its_library_with_cmake_says_so():
     assert "runs:cmake" not in sources.names_of_source(_tar(files))
 
 
+def test_a_gem_that_names_its_library_in_a_variable_says_it():
+    build = """package_name = "groonga"
+module_name = "other"
+unless PKGConfig.have_package(package_name, major, minor, micro)
+  install_local_groonga(package_name, major, minor, micro)
+end
+"""  # as in the extconf.rb of rroonga 16.1.8
+    names = sources.names_of_source(_tar({"ext/groonga/extconf.rb": build}))
+    assert "pc:groonga" in names and "pc:other" not in names and "pc:package_name" not in names
+
+
 @pytest.mark.parametrize("data", [b"", b"PK\x03\x04 broken", b"not an archive", _tar(FILES)[:90]])
 def test_what_cannot_be_read_says_nothing(data):
     assert sources.names_of_source(data) == []

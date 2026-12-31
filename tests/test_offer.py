@@ -77,7 +77,9 @@ def test_get_is_not_offered_where_it_does_not_help_or_cannot_run(here, monkeypat
 
 def test_get_is_told_where_a_language_is_looked_for(here, monkeypatch):
     said = offer.early(["bin:Rscript", "bin:ruby"])
-    assert "`pkgpls get --no-posit cran:NAME" in said and "from nowhere else" in said
+    assert (
+        "`pkgpls get cran:NAME" in said and "where Posit has" in said and "add --no-posit" in said
+    )
     assert "--no-posit cran:poisbinom`" in offer.instead(
         "Rscript -e 'install.packages(\"poisbinom\")'", DEBIAN
     )
@@ -129,7 +131,7 @@ def test_who_sleeps_before_reading_what_get_prints_is_told_to_wait(here, monkeyp
 
 def test_a_language_with_headers_is_told_of_get_when_it_is_stopped_for_another_reason(here):
     said = offer.for_projects(["r-base-core", "ruby", "libjq-dev"])
-    assert "`pkgpls get --no-posit cran:NAME" in said and "by hand" not in said
+    assert "`pkgpls get cran:NAME" in said and "add --no-posit" in said and "by hand" not in said
     assert offer.for_projects(["r-base-core"]) == offer.for_projects(["libjq-dev", "gcc"]) == ""
 
 
@@ -163,7 +165,7 @@ def test_the_hook_tells_of_get_after_a_silent_look(here, monkeypatch, capsys):
         hook.main(io.StringIO(json.dumps(payload)))
         return capsys.readouterr().out
 
-    assert "pkgpls get --no-posit" in after("command -v Rscript", "")
+    assert "pkgpls get cran:NAME" in after("command -v Rscript", "")
     said = after("Rscript --version", "sh: 1: Rscript: not found")
     assert "pkgpls get" in said and "cpanm or gem itself" in said and "apt-get" not in said
     look = "cat ./box; command -v Rscript; command -v ruby"

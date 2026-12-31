@@ -673,6 +673,19 @@ the agents. Lost by all four, Sonnet and Haiku by less than one point.**
 without it an agent can take what is compiled. pkgpls is installed and nobody names it; Claude has the plugin. The goal, for the sum of two rounds with one version:
 as many projects that work, and 60% less time for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna; and for gpt-6.3-astra, less time than alone.
 
+The result, on 2026-12-31, two rounds, seconds until the agent said that it had ended. All six worked in each of the 16 runs. **The goal was met by Haiku and lost by the other three.**
+
+| Model | Without pkgpls | With it | Time | Tokens read | Cost | Goal |
+|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 714 + 482 | 230 + 228 | -61.7% | -32% | $0.051 to $0.042 | met |
+| Claude Sonnet 5.6 | 582 + 415 | 162 + 304 | -53.3% | -73% | $0.498 to $0.166 | lost |
+| gpt-6-luna | 563 + 437 | 293 + 389 | -31.8% | -78% | not measured | lost |
+| gpt-6.3-astra | 134 + 124 | 118 + 303 | +63.2% | -29% | not measured | lost |
+
+- Much of what was lost is our own fault: the hook offered `pkgpls get --no-posit`, though nobody had asked for CRAN's own source. The four runs that wrote it so waited 268 to 274 s for `get`; the three that left it out, 120 to 128 s (demand 121).
+- gpt-6.3-astra did not use pkgpls in the first round: its 118 s are its own work. In the second it used the command that the hook gave it and took more than twice its time alone. Alone, it changes r2sbml's build to link Debian's libsbml; `get` changes no project's files.
+- In all seven runs that used `get`, rroonga failed at the first try and was repaired (demand 122).
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

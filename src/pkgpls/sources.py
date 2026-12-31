@@ -54,6 +54,9 @@ _ASKED_BY_RUBY = re.compile(
     r"\b(?:have|find)_library\(?\s*['\"]([\w+.-]{1,40})['\"]"
     r"|\b(?:pkg_config|PKGConfig\.\w+)\(?\s*['\"]([\w+.-]{1,40})"
 )
+# rroonga: package_name = "groonga", and then PKGConfig.have_package(package_name, ...). Without it
+# there the build downloads groonga and compiles it
+_ASKED_BY_VARIABLE = re.compile(r"\bPKGConfig\.have_package\(?\s*([a-z_]\w{0,40})\b")
 _LINKED_BY_OTHERS = re.compile(
     r"(?<![\w-])-l([A-Za-z][\w+.-]{0,39})|\bAC_(?:CHECK_LIB|SEARCH_LIBS)\(\[?\s*([\w+.-]{1,40})"
 )
@@ -398,6 +401,9 @@ def names_of_source(archive: bytes) -> list[str]:
                     names[TOGETHER + " ".join(modules)] = None
             for library, module in _ASKED_BY_RUBY.findall(text):
                 names[f"-l{library}" if library else f"pc:{module}"] = None
+            for variable in dict.fromkeys(_ASKED_BY_VARIABLE.findall(text)):
+                value = rf"^\s*{variable}\s*=\s*['\"]([\w+.-]{{1,40}})['\"]\s*$"
+                names |= {f"pc:{module}": None for module in re.findall(value, text, re.M)}
             if not path.name.startswith("configure"):  # it speaks of all that Autoconf knows
                 names |= {f"bin:{name}": None for name in _PROGRAM.findall(text)}
         if path.suffix == ".rb" and _RUNS_AUTOTOOLS.search(text):
