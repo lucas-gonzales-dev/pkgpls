@@ -254,5 +254,57 @@ rb-libsvm)
         model = Libsvm::Model.train(problem, how)
         exit [[1, 1, 1], [-1, 1, -1]].map { |one| model.predict(Libsvm::Node.features(*one)) } == [1, -1]'
     ;;
+RProtoBuf)
+    # Written as bytes, and read back
+    Rscript -e 'library(RProtoBuf); one <- new(tutorial.Person, name = "Ada", id = 36); bytes <- serialize(one, NULL)
+        back <- read(tutorial.Person, bytes); stopifnot(length(bytes) == 7, back$name == "Ada", back$id == 36)'
+    ;;
+RcppBigIntAlgos)
+    Rscript -e 'library(RcppBigIntAlgos); both <- quadraticSieve(gmp::as.bigz("1000000016000000063"))
+        stopifnot(sort(as.character(both)) == c("1000000007", "1000000009"))'
+    ;;
+chebpol)
+    # A smooth function, taken from its values at 20 points
+    Rscript -e 'library(chebpol); close <- ipol(function(x) exp(x), dims = 20, method = "chebyshev")
+        at <- c(-0.7, 0.1, 0.9); stopifnot(all(abs(sapply(at, close) - exp(at)) < 1e-9))'
+    ;;
+Net::LibAsyncNS)
+    perl -MSocket=:all -MNet::LibAsyncNS -e 'my $names = Net::LibAsyncNS->new(1);
+        my $asked = $names->getaddrinfo("127.0.0.1", "80", { family => AF_INET, socktype => SOCK_STREAM });
+        $names->wait(1) while !$names->isdone($asked); my ($error, @found) = $names->getaddrinfo_done($asked);
+        my ($port, $at) = unpack_sockaddr_in($found[0]{addr}); exit !($error == 0 && $port == 80 && inet_ntoa($at) eq "127.0.0.1")'
+    ;;
+Time::Keeper::Business)
+    # From Christmas Eve over Christmas, Boxing Day and its day in lieu, and a weekend
+    perl -MTime::Keeper -MTime::Keeper::Business -e '
+        my $london = Time::Keeper::Business->new(weekend => "en-GB", holidays => [ Time::Keeper::Business::Rule->uk ]);
+        my $eve = Time::Keeper::Date->new(year => 2026, month => 12, day => 24);
+        exit !($london->is_business_day($eve) && "" . $london->next_business_day($eve) eq "2026-12-29")'
+    ;;
+HDLRuby)
+    # A counter in its language, simulated: ten steps from zero
+    at=$(mktemp -d) && cd "$at" && cat >ten.rb <<'END'
+system :ten do
+    inner :clk
+    [8].inner :q
+    par(clk.posedge) { q <= q + 1 }
+    timed do
+        q <= 0
+        clk <= 0
+        !10.ns
+        10.times do
+            clk <= 1
+            !10.ns
+            clk <= 0
+            !10.ns
+        end
+        hprint("q=", q, "\n")
+    end
+end
+END
+    said=$(timeout 60 "$(ruby -e 'puts Gem.bin_path("HDLRuby", "hdrcc")')" -S ten.rb out 2>&1)
+    echo "$said"
+    echo "$said" | grep -Eq 'q=(0*10|.*00001010)$'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

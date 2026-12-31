@@ -707,6 +707,11 @@ lost by the other two, and that of Sonnet rests on one slow run: we do not count
 - `get` took 77 to 87 s in the six runs that used it. In all six it said that a test of Net::WebSocket::EVx fails, when the test only wanted a module that was not there, and the agent looked for the cause (demand 124).
 - RcppGSL came ready from Debian without what it needs to compile for its user, and Sonnet installed that by hand in both rounds (demand 126).
 
+**Set 17, projects never tried** (RProtoBuf, RcppBigIntAlgos, chebpol, Net::LibAsyncNS, Time::Keeper::Business, HDLRuby), drawn with seed 17 from the same lists and
+frozen on 2026-12-31, before pkgpls was tried with any of them, after what set 16 taught. Rhpc was drawn too, and passed over: its releases since 0.26 want R 4.6, that Debian 13
+does not have, and the last before them does not compile with R 4.5. The same Debian 13, the same kind of request and the same goal: for the sum of two rounds with one
+version, as many projects that work, and 60% less time for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna; and for gpt-6.3-astra, less time than alone.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
