@@ -183,6 +183,40 @@ def test_r_compiles_while_the_packages_of_the_others_are_installed(tmp_path):
     assert "r-base-core" in first and "ruby-dev" not in first
 
 
+def test_two_of_r_with_nothing_in_common_do_not_wait_for_each_other(tmp_path):
+    system = System(tmp_path, {"r-cran-coda": "cran:coda"})
+    system.sources = {
+        ("cran", "otelsdk"): Source(["a.h", "b.h", "compiled"], [("cran", "otel")]),
+        ("cran", "neojags"): Source(["compiled"], [("cran", "rjags"), ("cran", "coda")]),
+        ("cran", "runjags"): Source(["compiled"], [("cran", "rjags"), ("cran", "coda")]),
+    }
+    repaired = threading.Event()
+    waited = []
+
+    def execute(argv, log):
+        if "install.packages" in " ".join(argv) and "otelsdk" in argv[-1]:
+            waited.append(repaired.wait(5))
+            system.here.add("cran:otelsdk")
+        return system.execute(argv, log)
+
+    def build(command, *rest, **more):
+        if "neojags" in " ".join(command):
+            system.here |= {"cran:neojags", "cran:runjags"}
+            repaired.set()
+        return system.build(command, *rest, **more)
+
+    three = ("cran:otelsdk", "cran:neojags", "cran:runjags")
+    got = system.get(*three, wide=3, execute=execute, build=build)
+    assert waited == [True] and not any(one.error for one in got.wanted)
+    lines = [line for line in system.lines if "install.packages" in " ".join(line)]
+    assert sorted("otelsdk" in line[-1] for line in lines) == [False, True]
+    # With little room they are one build, as before
+    small = System(tmp_path, {}, builds=[])
+    small.sources = system.sources
+    small.get(*three, wide=2)
+    assert sum("install.packages" in " ".join(line) for line in small.lines) == 1
+
+
 def test_many_of_cpan_compile_while_the_packages_of_r_are_installed(tmp_path):
     system = System(tmp_path, {})
     real, began, installed = system.execute, threading.Event(), threading.Event()

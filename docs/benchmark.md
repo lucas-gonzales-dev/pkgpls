@@ -646,7 +646,7 @@ with the goal of 60% less time in the sum of two rounds. pkgpls is installed and
   rjags, and `get` went back only on neojags itself. Each model then did both by hand.
 - otelsdk is most of what is left: it compiles one file at a time unless it is told of more processors, and took each agent 5 to 8 minutes.
 - luna without pkgpls read 6.10 M tokens in one round and 1.93 M in the other, so no gain in tokens is claimed for it.
-- Corrected after the set, and tried once with no agent on a clean Debian 13: one `get` brought the six, each passed its check, in 277 s. The projects are
+- Corrected after the set, and tried once with no agent on a clean Debian 13: one `get` brought the six, each passed its check, in 256 s. The projects are
   no longer unseen, so this says that the lacks were repaired, and nothing of the goal.
 
 ## The tasks

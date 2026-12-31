@@ -76,6 +76,7 @@ _SAYS_VERSION = {
 }
 AT_ONCE = 60  # packages in one question to the package manager
 MAX_BACK = 3  # dependencies of a package of CRAN that go back a release
+ROOM_FOR_TWO = 3  # files at the same time, for two builds of R beside each other
 MAX_READ = 40  # sources of what others bring
 MANY_OF_CPAN = 8  # to build one after another, so that they begin before the packages of R come
 _OF_SYSTEM = ("/usr/bin/", "/bin/", "/usr/sbin/")
@@ -438,10 +439,41 @@ def get(
                 after = " ".join(sorted(needs[name]))
                 log.write(f"# at {since:.0f} s, {seconds:.0f} s: {name}, after {after}\n".encode())
 
+        def apart(mine: Sequence[Wanted]) -> list[list[Wanted]]:
+            """Those of R that bring nothing in common that is still to be built, the one with the
+            most to read first. R ends with its slowest: neojags failed in 5 s, and what repairs
+            it waited 160 s for otelsdk."""
+            groups: list[tuple[set[str], list[Wanted]]] = []
+            for one in mine:
+                brings = {b[1] for b in known.get((one.kind, one.name), Source()).brings}
+                ready_ones = {n: ready_name(Wanted("cran", n), distro) for n in brings}
+                names = {n for n in brings if ready_ones[n] not in got.installed} | {one.name}
+                ones = [one]
+                for group in [g for g in groups if g[0] & names]:
+                    groups.remove(group)
+                    names |= group[0]
+                    ones = [*group[1], *ones]
+                groups.append((names, ones))
+
+            def to_read(group: tuple[set[str], list[Wanted]]) -> int:
+                return sum(len(known.get((o.kind, o.name), Source()).asks) for o in group[1])
+
+            return [ones for _, ones in sorted(groups, key=to_read, reverse=True)]
+
         def compiled(kind: str, mine: Sequence[Wanted]) -> bytes:
+            """Those of R that have nothing in common do not wait for each other either."""
+            jobs = wide or room()
+            groups = apart(mine) if kind == "cran" and jobs >= ROOM_FOR_TWO else [list(mine)]
+            if len(groups) == 1:
+                return compiled_at_once(kind, mine, jobs)
+            rest = [one for group in groups[1:] for one in group]
+            with ThreadPoolExecutor(1) as beside_it:
+                others = beside_it.submit(compiled_at_once, kind, rest, 2)
+                return compiled_at_once(kind, groups[0], jobs) + others.result()
+
+        def compiled_at_once(kind: str, mine: Sequence[Wanted], jobs: int) -> bytes:
             """What does not load after its build is built with repairs while the others go on, one
             language at a time, for only these use the package manager."""
-            jobs = wide or room()
             with (
                 tempfile.TemporaryFile() as part,
                 tempfile.TemporaryDirectory(prefix="pkgpls-get-") as folder,
