@@ -77,6 +77,19 @@ def test_a_test_that_fails_beside_the_others_is_run_again_alone(monkeypatch, tmp
     assert tried._tested(tmp_path, "X").startswith("2 of the 2 files")
 
 
+@pytest.mark.skipif(not shutil.which("perl"), reason="it runs Perl")
+def test_a_test_that_asks_for_taint_is_run_with_it(tmp_path):
+    (tmp_path / "t").mkdir()
+    (tmp_path / "blib/lib").mkdir(parents=True)
+    (tmp_path / "blib/arch").mkdir()
+    (tmp_path / "blib/lib/Own.pm").write_text("package Own; 1;\n")
+    # The first lines of PDL::Opt::GLPK's
+    says = "use Own;\nprint qq{1..1\\n}, ${^TAINT} == 1 ? q{} : q{not }, qq{ok 1\\n};\n"
+    (tmp_path / "t/1.t").write_text("#!perl -T\n" + says + "exit(${^TAINT} != 1);\n")
+    (tmp_path / "t/2.t").write_text("#!/usr/bin/perl -w\nuse Own;\nprint qq{1..1\\nok 1\\n};\n")
+    assert tried._tested(tmp_path, "X").startswith("2 of the 2 files")
+
+
 def test_what_takes_long_is_stopped_with_what_it_started(tmp_path):
     start = time.monotonic()
     code, _ = tried._said(["sh", "-c", "sleep 30 & sleep 30"], "x", tmp_path, 0.3)

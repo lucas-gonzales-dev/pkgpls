@@ -224,6 +224,18 @@ def skipped_for(name: str) -> list[str]:
     return _WANTED_BY.get(name, [])[:MAX_WANTED]
 
 
+_TAINT = re.compile(rb"#!.*\bperl.*\s-\w*([Tt])")
+
+
+def _perl_for(built: Path, file: str) -> list[str]:
+    """As prove does: Perl stops at a first line with -T that its command does not have too. Four
+    models looked for what was wrong with the t/1.t of PDL::Opt::GLPK, and it was this."""
+    with contextlib.suppress(OSError), (built / "t" / file).open("rb") as said:
+        if asks := _TAINT.match(said.readline(200)):
+            return ["perl", f"-{asks[1].decode()}", "-Iblib/lib", "-Iblib/arch", f"t/{file}"]
+    return ["perl", "-Mblib", f"t/{file}"]
+
+
 def _tested(built: Path, name: str) -> str:
     """Those of its tests that end in a few seconds in all: Game::Brandubh has 37 files, and some
     of them take ten."""
@@ -234,13 +246,13 @@ def _tested(built: Path, name: str) -> str:
 
     def run(file: str) -> tuple[int, str]:
         left = MAX_TESTS - (time.monotonic() - start)
-        return _said(["perl", "-Mblib", f"t/{file}"], name, built, left) if left > 0 else (124, "")
+        return _said(_perl_for(built, file), name, built, left) if left > 0 else (124, "")
 
     with ThreadPoolExecutor(TESTS_AT_ONCE) as pool:
         ran = list(zip(files, pool.map(run, files), strict=True))
     for file, (code, said) in ran:
         if code not in (0, 124):  # beside others it may want the same port or file: now alone
-            code, said = _said(["perl", "-Mblib", f"t/{file}"], name, built, MAX_TESTS)
+            code, said = _said(_perl_for(built, file), name, built, MAX_TESTS)
         if code == 124:
             late += 1
             continue

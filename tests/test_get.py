@@ -183,6 +183,33 @@ def test_r_compiles_while_the_packages_of_the_others_are_installed(tmp_path):
     assert "r-base-core" in first and "ruby-dev" not in first
 
 
+@pytest.mark.parametrize(("files", "first"), [(3, "-j2"), (4, "-j3")])
+def test_two_of_r_beside_each_other_take_the_memory_of_one(tmp_path, monkeypatch, files, first):
+    monkeypatch.setattr(get.os, "cpu_count", lambda: 3)
+    monkeypatch.setattr(get, "free", lambda: files * get.MEMORY_OF_A_FILE)
+    monkeypatch.delenv("CMAKE_BUILD_PARALLEL_LEVEL", raising=False)
+    system = System(tmp_path, {})
+    system.sources = {("cran", "large"): Source(["a.h", "b.h", "compiled"])}
+    system.get("cran:small", "cran:large", wide=0)
+    [large] = [x for x in system.lines if "install.packages" in x[-1] and "large" in x[-1]]
+    assert f"MAKEFLAGS={first}" in large
+    [small] = [x for x in system.lines if "install.packages" in x[-1] and "small" in x[-1]]
+    assert not any(word.startswith("MAKEFLAGS") for word in small)  # one file after another
+
+
+@pytest.mark.parametrize("ready", [True, False])
+def test_what_posit_compiled_brings_its_libraries_and_no_tool_to_build(tmp_path, ready):
+    system = System(tmp_path, {}, builds=["cran:sdk"])
+    says = ["bin:cmake", "package:protobuf-compiler", "-lprotobuf"]  # as otelsdk
+    system.sources = {
+        ("cran", "sdk"): Source(["compiled"], versions={"sdk": "0.3.0"}, declares=says)
+    }
+    of_posit(system, "cran:sdk", served={"sdk"} if ready else set())
+    brought = {word for line in system.lines if "install" in line for word in line}
+    assert "libprotobuf-dev" in brought
+    assert ({"cmake", "protobuf-compiler"} <= brought) is not ready
+
+
 def test_two_of_r_with_nothing_in_common_do_not_wait_for_each_other(tmp_path):
     system = System(tmp_path, {"r-cran-coda": "cran:coda"})
     system.sources = {
@@ -213,8 +240,8 @@ def test_two_of_r_with_nothing_in_common_do_not_wait_for_each_other(tmp_path):
     # With little room they are one build, as before
     small = System(tmp_path, {}, builds=[])
     small.sources = system.sources
-    small.get(*three, wide=2)
-    assert sum("install.packages" in " ".join(line) for line in small.lines) == 1
+    small.get(*three, wide=1)
+    assert all(name.partition(":")[2] in " ".join(small.built[0]) for name in three)
 
 
 def test_many_of_cpan_compile_while_the_packages_of_r_are_installed(tmp_path):

@@ -19,7 +19,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import IO
 
@@ -76,7 +76,7 @@ _SAYS_VERSION = {
 }
 AT_ONCE = 60  # packages in one question to the package manager
 MAX_BACK = 3  # dependencies of a package of CRAN that go back a release
-BESIDE = 2  # files at the same time, of a second build of R beside the first
+BESIDE = 1  # file at the same time, of a second build of R beside the first
 MAX_READ = 40  # sources of what others bring
 MANY_OF_CPAN = 8  # to build one after another, so that they begin before the packages of R come
 _OF_SYSTEM = ("/usr/bin/", "/bin/", "/usr/sbin/")
@@ -462,14 +462,15 @@ def get(
             return [ones for _, ones in sorted(groups, key=to_read, reverse=True)]
 
         def compiled(kind: str, mine: Sequence[Wanted]) -> bytes:
-            """Those of R that have nothing in common do not wait for each other either, if there
-            is memory for both: a compiler killed for lack of it cost 150 s, to gain 21."""
+            """Those of R that have nothing in common do not wait for each other either, within
+            the memory of one build: a compiler killed for lack of it cost 150 s, to gain 21."""
             jobs = wide or room()
-            both = wide > BESIDE if wide else files_in_memory() >= jobs + BESIDE
-            groups = apart(mine) if kind == "cran" and both else [list(mine)]
+            groups = apart(mine) if kind == "cran" and jobs > BESIDE else [list(mine)]
             if len(groups) == 1:
                 return compiled_at_once(kind, mine, jobs)
             rest = [one for group in groups[1:] for one in group]
+            if not wide and files_in_memory() < jobs + BESIDE:
+                jobs -= BESIDE  # no more files at the same time than of one build
             with ThreadPoolExecutor(1) as beside_it:
                 others = beside_it.submit(compiled_at_once, kind, rest, BESIDE)
                 return compiled_at_once(kind, groups[0], jobs) + others.result()
@@ -635,6 +636,10 @@ def get(
             packages |= they_call(sources, rest)
             got.why |= {name: f"{b[0]}:{b[1]}" for b, name in names.items() if name in there}
             for (kind, name), source in sources.items():
+                if source.declares and kind == "cran" and name in at_posit:
+                    # It is compiled: it loads with its libraries, and builds with no tool
+                    libraries = [one for one in source.declares if one.startswith("-l")]
+                    source = replace(source, declares=libraries)
                 if source.unread:
                     log.write(f"# {kind}:{name} was not read, {source.unread}\n".encode())
                 for package in packages_for(kind, name, source, distro):

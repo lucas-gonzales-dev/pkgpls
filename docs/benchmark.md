@@ -650,8 +650,23 @@ with the goal of 60% less time in the sum of two rounds. pkgpls is installed and
   no longer unseen, so this says that the lacks were repaired, and nothing of the goal.
 - With nothing, gpt-6.3-astra did the six in 239 s in its first run: less than `get`, that took 256 to 278 s. The request only takes CRAN itself. Without that
   rule `get` takes what Posit has compiled, and took 134 s, one run.
-- To be repeated with pkgpls at 7515a89 (one run at 0b1de65, 480 s of luna, stopped two compilers of its own: demand 117), with the same goal, and with gpt-6.3-astra, that was not in it. It cannot win the set, for its projects were
-  corrected for: it says whether the correction reaches the agents. The proof is a new set.
+
+**Set 14 repeated** on the same day with pkgpls at 7515a89, after what it lacked was corrected, with the same goal, and with gpt-6.3-astra, that was not in
+it. The runs with nothing are the same, and astra's are new. **It cannot win the set, for these projects were corrected for: it says whether the correction reaches
+the agents. Lost by all four, Sonnet and Haiku by less than one point.**
+
+| Model | With nothing | With pkgpls | Time | Input tokens | Cost | Goal of 60% |
+|---|---|---|---|---|---|---|
+| Claude Sonnet 5.6 | 861 + 860 s | 349 + 345 s | **-59.7%** | 0.94 → 0.56 M, -41% | $0.621 → $0.369, -41% | **lost** |
+| Claude Haiku 5.5 | 982 + 787 s | 372 + 348 s | **-59.3%** | 4.70 → 1.23 M, -74% | $0.103 → $0.035, -66% | **lost** |
+| gpt-6-luna | 758 + 736 s | 372 + 371 s | -50% | 8.03 → 1.76 M, see above | | **lost** |
+| gpt-6.3-astra | 239 + 223 s | 324 + 393 s | **+55%, worse** | 1.51 → 1.43 M | | **lost** |
+
+- All six projects work in the sixteen runs. `get` was used in seven of the eight with pkgpls: in its second one astra read what the command is, did all by hand, and
+  took 393 s, for it built otelsdk with two processors.
+- `get` took 271 to 312 s of each run, and otelsdk most of it. By hand astra takes less than that for all: it asks the compiler for less (`-O1`).
+- One run before these, of luna at 0b1de65, is not in the table: 480 s. `get` stopped two compilers of its own (demand 117), and that was corrected.
+- `get` said that a test of PDL::Opt::GLPK fails, and it does not (demand 119). In the first round the four looked for the cause.
 
 ## The tasks
 
