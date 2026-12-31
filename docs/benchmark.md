@@ -668,6 +668,11 @@ the agents. Lost by all four, Sonnet and Haiku by less than one point.**
 - One run before these, of luna at 0b1de65, is not in the table: 480 s. `get` stopped two compilers of its own (demand 117), and that was corrected.
 - `get` said that a test of PDL::Opt::GLPK fails, and it does not (demand 119). In the first round the four looked for the cause.
 
+**Set 15, projects never tried** (janssonr, image.CannyEdges, r2sbml, Compress::Raw::Lzma, POSIX::RT::Spawn, rroonga), drawn with seed 15 and frozen on
+2026-12-31, before pkgpls was tried with any of them, on the same Debian 13. The request is that of a user: it does not say where from, so with pkgpls and
+without it an agent can take what is compiled. pkgpls is installed and nobody names it; Claude has the plugin. The goal, for the sum of two rounds with one version:
+as many projects that work, and 60% less time for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna; and for gpt-6.3-astra, less time than alone.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

@@ -191,5 +191,36 @@ cmetrics)
     ruby -e 'require "cmetrics"; c = CMetrics::Counter.new; c.create("a", "b", "c", "d", ["e"]); c.inc(["f"]); c.add(2.0, ["f"])
         exit c.val(["f"]) == 3.0'
     ;;
+janssonr)
+    Rscript -e 'library(janssonr); got <- from_json("{\"a\": 1, \"b\": [true, null]}")
+        stopifnot(identical(names(got), c("a", "b")), got$a == 1, grepl("\"a\"", to_json(list(a = 1))))'
+    ;;
+image.CannyEdges)
+    # A white square on black: its border is found, and nothing in the middle of it
+    Rscript -e 'library(image.CannyEdges); x <- matrix(0, 60, 60); x[20:40, 20:40] <- 255
+        got <- image_canny_edge_detector(x)$edges; stopifnot(sum(got[17:23, 25:35] > 0) > 5, sum(got[27:33, 27:33]) == 0)'
+    ;;
+r2sbml)
+    Rscript -e 'library(r2sbml); at <- tempfile(fileext = ".xml")
+        cat("<?xml version=\"1.0\" encoding=\"UTF-8\"?><sbml xmlns=\"http://www.sbml.org/sbml/level2/version4\" level=\"2\" version=\"4\"><model id=\"m\">",
+            "<listOfCompartments><compartment id=\"c\" size=\"1\"/></listOfCompartments><listOfSpecies>",
+            "<species id=\"A\" compartment=\"c\" initialConcentration=\"2\"/><species id=\"B\" compartment=\"c\" initialConcentration=\"0\"/>",
+            "</listOfSpecies></model></sbml>", file = at)
+        stopifnot(getNumSpecies(getModel(at)) == 2)'
+    ;;
+Compress::Raw::Lzma)
+    perl -MCompress::Raw::Lzma -e 'my ($in, $xz, $end, $out) = ("hello" x 100, "", "", ""); my ($e) = Compress::Raw::Lzma::EasyEncoder->new;
+        $e->code($in, $xz); $e->flush($end); $xz .= $end; my ($d) = Compress::Raw::Lzma::StreamDecoder->new; $d->code($xz, $out);
+        exit !($out eq "hello" x 100 && length($xz) < 200)'
+    ;;
+POSIX::RT::Spawn)
+    perl -MPOSIX::RT::Spawn -e 'my $pid = spawn("sh", "-c", "exit 7") or die; waitpid $pid, 0; exit !($? >> 8 == 7)'
+    ;;
+rroonga)
+    ruby -e 'require "groonga"; require "tmpdir"
+        Dir.mktmpdir { |at| Groonga::Database.create(path: "#{at}/db"); Groonga::Schema.create_table("Site", type: :hash) { |t| t.short_text("title") }
+            site = Groonga["Site"]; site.add("a", title: "a red apple"); site.add("b", title: "a green pear")
+            got = site.select { |r| r.title =~ "apple" }.map { |r| r.key.key }; exit! got == ["a"] ? 0 : 1 }'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac
