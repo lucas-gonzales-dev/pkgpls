@@ -157,6 +157,12 @@ def test_projects_that_name_the_software_and_no_file() -> None:
     berkeley = "Can't find a local Oracle Berkeley DB installation.\n"
     assert errors_in(berkeley, probes=False) == ["-ldb"]
     assert provider("-ldb", find_distro("opensuse:16.0", "x86_64")) == "libdb-4_8-devel"
+    eav = (  # EAV::XS 0.7.8, under cpanm
+        "WARNING: Could not found libidn2 and libidn libraries on this system.\n"
+        "         Looking for idnkit...\n\nCould not find idnkit header files. Please, set"
+        " proper directory,\nfor instance, /opt/local.\n"
+    )
+    assert errors_in(eav, probes=False) == ["libidn2.pc"]
     prolog = "RuntimeError: Failed to find SWI-Prolog components\n"
     assert errors_in(prolog, probes=False) == ["bin:swipl"]
 

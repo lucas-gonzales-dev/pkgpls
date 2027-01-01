@@ -797,6 +797,20 @@ sum of two rounds with one version, as many projects that work; for Claude Haiku
 cost; and for each, at most 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. Linux::NFTables is checked only
 in what it reads of a command, for it may not change the rules of the kernel from there.
 
+The result, on 2027-01-01, two rounds, seconds until the agent said that it had ended. All six worked in each of the 16 runs. **The goal was met by all four models, for the first time.**
+
+| Model | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Goal |
+|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | $0.035 + $0.040 | $0.024 + $0.016 | -45% | 921 + 876 | 180 + 162 | -81.0% | met |
+| Claude Sonnet 5.6 | $0.332 + $0.405 | $0.180 + $0.216 | -46% | 812 + 855 | 135 + 163 | -82.1% | met |
+| gpt-6-luna | $0.022 + $0.026 | $0.012 + $0.009 | -56% | 334 + 296 | 215 + 209 | -32.7% | met |
+| gpt-6.3-astra | $0.403 + $0.408 | $0.282 + $0.346 | -22% | 133 + 106 | 131 + 95 | -5.4% | met |
+
+- The first round of Haiku alone would not have met it: its cost fell by 30% there.
+- gpt-6.3-astra used `get` in the first round and not in the second, though the offer now says what was measured (demand 139).
+- `get` left out EAV::XS in all seven runs that used it, and did not say why. Each agent found by hand that it wants libidn2 (demand 140, corrected after the set).
+- The checks that only load a project failed for the three of R in all 16 runs, with and without pkgpls: they were asked of Perl, by a mistake of ours in `box.sh`. Each was loaded and used by the check of what it does, and that is the one that counts here.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

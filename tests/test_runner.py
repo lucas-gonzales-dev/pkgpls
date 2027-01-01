@@ -4502,6 +4502,20 @@ def test_a_module_that_asks_for_the_folder_of_its_library_gets_the_systems(monke
     assert Machine({"x": "set the JAVA_HOME environment variable"}).run(["cpanm", "X"]).rounds == 1
 
 
+def test_a_version_with_a_v_has_a_folder_without_it(tmp_path):
+    """EAV::XS 0.7.8, which fails as EAV-XS-v0.7.8: what its Makefile.PL said was not read."""
+    file = tmp_path / ".cpanm/work/17.5/build.log"
+    file.parent.mkdir(parents=True)
+    file.write_text(
+        "cpanm\nEntering EAV-XS-0.7.8\nConfiguring EAV-XS-v0.7.8\nRunning Makefile.PL\n"
+        "WARNING: Could not found libidn2 and libidn libraries on this system.\n-> N/A\n"
+        f"-> FAIL Configure failed for EAV-XS-v0.7.8. See {file} for details.\n"
+    )
+    says = f"! Configure failed for EAV-XS-v0.7.8. See {file} for details.\n"
+    said, _ = runner.told_elsewhere(says)
+    assert "Could not found libidn2" in said
+
+
 def test_a_module_whose_own_tests_fail_is_told_from_one_that_does_not_compile(tmp_path):
     file = tmp_path / ".cpanm/work/17.5/build.log"
     file.parent.mkdir(parents=True)

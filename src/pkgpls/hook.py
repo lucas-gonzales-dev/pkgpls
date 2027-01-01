@@ -45,6 +45,7 @@ SIGNS = (
     "issing",
     "trying to start process",
     "library is required",
+    "libraries on this system",
     "link with ",
     "link/include C library",
     "package is missing",

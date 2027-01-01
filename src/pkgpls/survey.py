@@ -351,6 +351,8 @@ _ERRORS: list[tuple[re.Pattern[str], str | Callable[[str], str]]] = [
         (r"ERROR: (Git) program not found, cannot download", "bin:git"),  # Meson
         (r"No CMAKE_(Fortran)_COMPILER could be found", "bin:gfortran"),
         (r"Can't find a local Oracle (Berkeley DB) installation", "-ldb"),
+        # EAV::XS, which takes either of them
+        (rf"Could not f(?:ou|i)nd (lib{_MODULE}) and lib\S+ libraries on this system", "{}.pc"),
         (r"Failed to find (SWI-Prolog) components", "bin:swipl"),  # janus-swi
         (rf"Could not find required package: ({_MODULE})\.(?!\S)", "{}.pc"),  # ffcv
         (r"Could not load (OpenGL) library", "libGL.so.1"),  # vispy

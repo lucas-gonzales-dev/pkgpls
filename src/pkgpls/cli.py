@@ -842,9 +842,9 @@ compiled them, where it did, and their lines say so. --no-posit or PKGPLS_NO_POS
 With a folder in PKGPLS_CACHE, what was compiled is kept there for a week, for the next container
 that has the same folder. Only you or root may be able to write in it, or it is not used.
 
-In the last two sets measured, twelve projects and four models, each against itself without pkgpls,
-the cost in tokens was 34% to 88% lower, and all worked in every run that had it. docs/benchmark.md
-in the repository has each run, the sets before, and the goals that were lost.
+In the last three sets measured, eighteen projects and four models, each against itself without
+pkgpls, the cost in tokens was 22% to 88% lower, and all worked in every run that had it.
+docs/benchmark.md in the repository has each run, the sets before, and the goals that were lost.
 
 It takes one to six minutes: run it in the foreground, with a limit of ten. It returns as soon as it
 ends, and a fixed sleep beside it waits for longer.

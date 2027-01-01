@@ -830,6 +830,9 @@ def told_elsewhere(text: str) -> tuple[str, str]:
             for failed in _CPANM_FAILED.finditer(said):
                 folder = failed[1].replace("::", "-")
                 begins = said.rfind(f"\nEntering {folder}", 0, failed.start())
+                if begins < 0:  # EAV-XS-v0.7.8 fails, and its folder is EAV-XS-0.7.8
+                    folder = re.sub(r"-v(?=\d[\d.]*$)", "-", folder)
+                    begins = said.rfind(f"\nEntering {folder}", 0, failed.start())
                 parts[failed[1]] = said[begins + 1 : failed.start()] if begins >= 0 else ""
         for part, words in parts.items():
             if words.strip():
