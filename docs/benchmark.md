@@ -839,6 +839,20 @@ two rounds with one version, as many projects that work; for Claude Haiku 5.5, C
 for each, at most 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. RMySQL is checked against a few lines that
 speak the protocol of MySQL, and not against a server of it.
 
+The result, on 2027-01-01, two rounds, seconds until the agent said that it had ended. All six worked in each of the 16 runs. **The goal was met by two of the four, gpt-6-luna and gpt-6.3-astra. Claude Haiku 5.5 lost it on cost, with 34% less and not 40%, and Claude Sonnet 5.6 cost more with pkgpls than without it.**
+
+| Model | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Goal |
+|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | $0.040 + $0.022 | $0.021 + $0.020 | -34% | 714 + 476 | 266 + 256 | -56.1% | lost |
+| Claude Sonnet 5.6 | $0.229, second round | $0.267, second round | +16% | 1501, stopped + 479 | 316 + 290 | -69.4% | lost |
+| gpt-6-luna | $0.030 + $0.020 | $0.003 + $0.009 | -76% | 427 + 536 | 170 + 214 | -60.1% | met |
+| gpt-6.3-astra | $0.740 + $0.555 | $0.735 + $0.240 | -25% | 251 + 190 | 214 + 170 | -12.9% | met |
+
+- Sonnet alone was stopped at the limit of 1500 s in the first round, with all six at work, and did not say its cost. So that round is left out of its cost on both sides, as was written before. With pkgpls it cost $0.260 there.
+- `get` had all six ready at the first try, in 139 to 159 s, in the seven rounds that used it. In the rounds of Claude most of the cost came after it, to prove what the report had not: each of the four installed a server of MariaDB for RMySQL, and made or looked for a journal for systemd-journal (demand 143).
+- The report said of RMySQL that its own example ran. That example does something only where a server is configured, so it had done nothing, and two models saw that (demand 144).
+- gpt-6.3-astra did all by hand in the first round, and its cost was the same as without pkgpls. With `get`, in the second, it was 57% lower (demand 139).
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
