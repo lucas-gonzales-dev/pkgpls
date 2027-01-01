@@ -15,7 +15,7 @@ from collections.abc import Sequence
 
 from .distro import Distro
 from .needs import named, needs_of
-from .turns import at_work
+from .turns import at_work, left_out
 
 MAX_NAMES = 20
 MAX_COMMAND = 20_000
@@ -172,6 +172,10 @@ def instead(command: str, distro: Distro) -> str:
     # Most gems are only Ruby, and `gem install` is as good for them
     worth = [n for n in names if not n.startswith("gem:") or needs_of([named(n)], distro)]
     if not worth or at_work() or not _can_run():
+        return ""
+    # It was tried and did not come, and who goes on by hand does what is left to do. gpt-6-luna
+    # had `libx11-dev` and `cpanm X11::Xlib` in one command, and this sent it back to `get`
+    if left_out() & set(names):
         return ""
     return (
         "pkgpls stopped this command before it ran, to say this once: `pkgpls get"

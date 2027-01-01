@@ -73,6 +73,20 @@ end
     assert "pc:groonga" in names and "pc:other" not in names and "pc:package_name" not in names
 
 
+def test_a_module_of_perl_that_checks_its_libraries_says_them():
+    build = """use Devel::CheckLib '1.03';
+check_lib_or_exit(
+    lib    => 'X11',
+    header => [ 'X11/Xlib.h', 'X11/Xutil.h' ],
+    incpath => \\@incpath,
+    libpath => \\@libpath,
+);
+check_lib_or_exit( lib => ['Xtst', 'Xext'] );
+"""  # the first as in the Makefile.PL of X11::Xlib 0.25
+    names = sources.names_of_source(_tar({"X11-Xlib-0.25/Makefile.PL": build}))
+    assert {"-lX11", "-lXtst", "-lXext"} <= set(names) and "-lX11/Xlib.h" not in names
+
+
 def test_a_module_of_perl_that_asks_pkg_config_says_what_for():
     build = """$build->use_pkgconfig( "libasyncns",
    atleast_version => "0.6",

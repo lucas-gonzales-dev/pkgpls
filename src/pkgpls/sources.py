@@ -62,6 +62,8 @@ _ASKED_BY_VARIABLE = re.compile(r"\bPKGConfig\.have_package\(?\s*([a-z_]\w{0,40}
 _ASKED_BY_PERL = re.compile(
     r"(?:->\s*use_pkgconfig|\bPkgConfig->\w+)\(\s*['\"]([A-Za-z][\w+.-]{0,59})['\"]"
 )
+# X11::Xlib: check_lib_or_exit( lib => 'X11', header => [...] ), with Devel::CheckLib
+_LIB_BY_PERL = re.compile(r"\blibs?\s*=>\s*(\[[^\]]{1,200}\]|['\"][\w+.-]{1,40}['\"])")
 _LINKED_BY_OTHERS = re.compile(
     r"(?<![\w-])-l([A-Za-z][\w+.-]{0,39})|\bAC_(?:CHECK_LIB|SEARCH_LIBS)\(\[?\s*([\w+.-]{1,40})"
 )
@@ -407,6 +409,10 @@ def names_of_source(archive: bytes) -> list[str]:
             for library, module in _ASKED_BY_RUBY.findall(text):
                 names[f"-l{library}" if library else f"pc:{module}"] = None
             names |= {f"pc:{name}": None for name in _ASKED_BY_PERL.findall(text)}
+            if "CheckLib" in text:
+                for words in _LIB_BY_PERL.findall(text):
+                    found = re.findall(r"['\"]([A-Za-z][\w+.-]{0,39})['\"]", words)
+                    names |= {f"-l{name}": None for name in found}
             for variable in dict.fromkeys(_ASKED_BY_VARIABLE.findall(text)):
                 value = rf"^\s*{variable}\s*=\s*['\"]([\w+.-]{{1,40}})['\"]\s*$"
                 names |= {f"pc:{module}": None for module in re.findall(value, text, re.M)}

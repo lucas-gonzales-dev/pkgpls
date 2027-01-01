@@ -51,6 +51,7 @@ def test_the_projects_that_a_command_builds_are_read(command, names):
 @pytest.fixture
 def here(monkeypatch):
     monkeypatch.setattr(offer, "at_work", lambda: None)
+    monkeypatch.setattr(offer, "left_out", set)
     monkeypatch.setattr(offer.shutil, "which", lambda name: f"/usr/bin/{name}")
 
 
@@ -73,6 +74,18 @@ def test_get_is_not_offered_where_it_does_not_help_or_cannot_run(here, monkeypat
     monkeypatch.setattr(offer, "at_work", lambda: None)
     monkeypatch.setattr(offer.shutil, "which", lambda name: None)
     assert offer.instead("cpanm Moose", DEBIAN) == ""
+
+
+def test_get_is_not_offered_for_what_it_could_not_bring(here, tmp_path, monkeypatch):
+    monkeypatch.setattr(turns.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr(offer, "left_out", turns.left_out)
+    by_hand = "apt-get update && apt-get install -y libx11-dev && cpanm X11::Xlib"
+    assert "cpan:X11::Xlib`" in offer.instead(by_hand, DEBIAN)
+    turns.leave_out(["cpan:X11::Xlib"], ["cpan:Conf::Libconfig"])
+    assert offer.instead(by_hand, DEBIAN) == ""
+    assert "cpan:Moose`" in offer.instead("cpanm Moose", DEBIAN)
+    turns.leave_out([], ["cpan:X11::Xlib"])
+    assert turns.left_out() == set()
 
 
 def test_get_is_told_where_a_language_is_looked_for(here, monkeypatch):

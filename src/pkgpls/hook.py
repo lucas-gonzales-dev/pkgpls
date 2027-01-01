@@ -46,6 +46,7 @@ SIGNS = (
     "trying to start process",
     "library is required",
     "link with ",
+    "link/include C library",
     "package is missing",
     "required by nextflow",
     "satisfies the requirement",

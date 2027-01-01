@@ -731,6 +731,21 @@ pkgpls was tried with any of them, after what set 17 taught. The draw gave none 
 same kind of request and the same goal: for the sum of two rounds with one version, as many projects that work, and 60% less time for Claude Haiku 5.5, Claude Sonnet 5.6 and
 gpt-6-luna; and for gpt-6.3-astra, less time than alone. X11::Xlib is checked without a screen, and scout_apm only in what it compiles, for the rest wants Rails and the account of its service.
 
+The result, on 2026-12-31 and 2027-01-01, two rounds, seconds until the agent said that it had ended. All six worked in each of the 16 runs. **The goal was met by the two of Claude and lost by the two of GPT.**
+
+| Model | Without pkgpls | With it | Time | Tokens read | Cost | Goal |
+|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 623 + 854 | 226 + 232 | -69.0% | -55% | $0.072 to $0.035 | met |
+| Claude Sonnet 5.6 | 1206 + 913 | 422 + 319 | -65.0% | -32% | $0.734 to $0.465 | met |
+| gpt-6-luna | 364 + 408 | 144 + 231 | -51.4% | -68% | not measured | lost |
+| gpt-6.3-astra | 177 + 180 | 184 + 213 | +11.2% | +19% | not measured | lost |
+
+- `get` left X11::Xlib out in every run that used it, and each agent brought libx11-dev and libxtst-dev by hand (demand 131). In three of them, both of gpt-6-luna and one of Haiku, our hook then stopped the right command, to offer the `get` that had just failed (demand 132). In the second round of gpt-6-luna that led to some 80 s of steps for this one module.
+- gpt-6.3-astra was offered `get` in both rounds and never used it. What it gained in set 17 did not come again.
+- RcppAlgos takes some three minutes to compile, and `get` takes it compiled from Posit. The agents alone compiled it.
+- scout_apm 7.1.1 loads, and fails in plain Ruby when it times something, for it calls a method of ActiveSupport that it does not declare. Our check does not see that, for we believed that this part wanted Rails. Each model did the same with pkgpls and without: Haiku, Sonnet and gpt-6.3-astra found it and said it, or went round it, and gpt-6-luna said only that it loads. Sonnet alone spent a large part of its time there, some 700 s in the first round and 480 in the second.
+- The network of the machine fell for some 20 minutes in the first round. Five runs that met it, three without pkgpls and two with it, were made again, whatever they had given, and the others are as they were.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

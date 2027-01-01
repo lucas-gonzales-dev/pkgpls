@@ -163,6 +163,11 @@ SAID = [
         ["cmake:boost_system"],
         "libboost-system-dev",
     ),
+    (  # Devel::CheckLib, for X11::Xlib 0.25
+        "Can't link/include C library 'X11/Xlib.h', 'X11/Xutil.h', 'X11', aborting.",
+        ["X11/Xlib.h", "X11/Xutil.h", "-lX11"],
+        "libx11-dev",
+    ),
     ("Could NOT find KF6Crash (missing: KF6Crash_DIR)", ["cmake:KF6Crash"], "libkf6crash-dev"),
     ("Could NOT find ECM (missing: ECM_DIR)", ["cmake:ECM"], "extra-cmake-modules"),
     ("Could NOT find JNI (missing: JAVA_INCLUDE_PATH)", ["cmake:JNI"], "default-jdk-headless"),

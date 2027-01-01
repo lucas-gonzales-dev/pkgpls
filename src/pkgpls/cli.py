@@ -850,7 +850,7 @@ ends, and a fixed sleep beside it waits for longer.
 def _get(args: argparse.Namespace) -> int:
     from .get import NotAName, get, told  # only this command needs these
     from .kept import folder
-    from .turns import in_turn
+    from .turns import in_turn, leave_out
 
     wanted = host_distro_id()
     if not wanted:
@@ -867,6 +867,10 @@ def _get(args: argparse.Namespace) -> int:
             cache=folder(),
         )
         print("\n".join(map(_safe, told(got))))
+        leave_out(
+            [str(one) for one in got.wanted if one.error],
+            [str(one) for one in got.wanted if not one.error],
+        )
         return int(any(one.error for one in got.wanted))
 
     try:

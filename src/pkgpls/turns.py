@@ -170,6 +170,25 @@ def at_work() -> tuple[int, float] | None:
     return int(state.get("pid", 0)), float(state.get("since", time.time()))
 
 
+def leave_out(failed: Sequence[str], brought: Sequence[str]) -> None:
+    """Kept after a `get`: what it could not bring, for the hook not to offer the same again."""
+    place = _place()
+    if not place:
+        return
+    names = (left_out() | set(failed)) - set(brought)
+    with contextlib.suppress(OSError):
+        (place / "left").write_text(json.dumps(sorted(names)))
+
+
+def left_out() -> set[str]:
+    place = _place()
+    try:
+        names = json.loads((place / "left").read_text()) if place else []
+    except (OSError, ValueError):
+        return set()
+    return {name for name in names if isinstance(name, str)} if isinstance(names, list) else set()
+
+
 def _show(said: Path, at: int) -> int:
     with contextlib.suppress(OSError), said.open("rb") as file:
         file.seek(at)

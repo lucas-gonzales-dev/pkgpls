@@ -181,6 +181,12 @@ def _libraries_or_packages(names: str) -> str:
     return " ".join(name if _is_library(name) else f"package:{name}" for name in listed)
 
 
+def _checked_by_perl(names: str) -> str:
+    """Devel::CheckLib: 'X11/Xlib.h', 'X11/Xutil.h', 'X11'. Headers first, and then libraries."""
+    listed = re.findall(r"'([^']+)'", names)
+    return " ".join(name if re.search(r"\.h\w*$", name) else f"-l{name}" for name in listed)
+
+
 def _qml_module(name: str) -> str:
     """Qt 5 and Qt 6 say it in the same words, and each needs its own package."""
     return f"qml:{name} qml5:{name}"
@@ -612,6 +618,10 @@ _ERRORS: list[tuple[re.Pattern[str], str | Callable[[str], str]]] = [
         (r"(PortAudio) library not found", "libportaudio.so.2"),  # sounddevice
         (r"(google/protobuf/)\w+\.proto: File not found", "google/protobuf/descriptor.h"),
         (r"working (curses) library is required", "ncurses.h"),
+        (
+            r"link/include C library ('[\w./+-]{1,80}'(?:, '[\w./+-]{1,80}'){0,20}), aborting",
+            _checked_by_perl,
+        ),
         (r"link with (Boost (?:system|thread|filesystem|regex))\b", _boost_part),
         # pip looks for it on PyPI, and it comes with the system
         (r"find a version that satisfies the requirement (\w+)", _python_part),
