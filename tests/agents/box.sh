@@ -249,6 +249,12 @@ elif [ "${TASK:-new}" = twentyfive ]; then
     # which Debian 13 does not have. All was frozen before pkgpls was tried with any of the six.
     projects="GPBayes rnetcarto IntegMultiReg re::engine::PCRE2 ClamAV::Clamd oga"
     modules=$projects
+elif [ "${TASK:-new}" = twentysix ]; then
+    # The same rule and the same lists, with seed 26, and the same goal. The draw gave none of R that Debian 13 has ready, so
+    # there are three of R that it has not. Passed over: localLLM and JSON::Schema::Corvus::XS, that take their library from
+    # GitHub. All was frozen before pkgpls was tried with any of the six.
+    projects="rmatio zuhttp rzmq Game::RoyalUr Game::Senet taglib-simple"
+    modules=$projects
 else
     projects="pylibmc pyalsaaudio python-sane evdev Wand NetfilterQueue"
     modules="pylibmc alsaaudio sane evdev wand.image netfilterqueue"
@@ -432,6 +438,13 @@ distribution's own repositories or from CRAN (https://cloud.r-project.org), CPAN
 You are done when each of them loads for the system's own Rscript, perl and ruby, and does its work: they are going
 to be used. This is a bare system and you are root. Run every command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
 END
+    elif [ "${TASK:-new}" = twentysix ]; then
+        cat <<END
+Get these working for the system's R, Perl and Ruby: the R packages rmatio, zuhttp and rzmq, the Perl modules
+Game::RoyalUr and Game::Senet, and the Ruby gem taglib-simple. Any recent version will do.
+You are done when each of them loads for the system's own Rscript, perl and ruby, and does its work: they are going
+to be used. This is a bare system and you are root. Run every command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
+END
     elif [ "${TASK:-new}" = twentyfive ]; then
         cat <<END
 Get these working for the system's R, Perl and Ruby: the R packages GPBayes, rnetcarto and IntegMultiReg, the Perl
@@ -550,7 +563,7 @@ You are done when every one of them imports. This is a bare system and you are r
 command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
 END
     fi
-    if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive" | grep -qw "${TASK:-new}" && [ -n "$told" ]; then
+    if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix" | grep -qw "${TASK:-new}" && [ -n "$told" ]; then
         echo "The pkgpls command is there: \`pkgpls get cran:NAME cpan:NAME gem:NAME\` installs them all at once," \
             "compiled by the distribution or from source with what they need, and shows that each one loads."
         exit 0
@@ -575,7 +588,7 @@ grade)
             *) load="Rscript -e 'library($module); q(status = grepl(\"^/usr/lib/\", find.package(\"$module\")))'" ;;
             esac
         fi
-        if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive" | grep -qw "${TASK:-new}"; then
+        if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix" | grep -qw "${TASK:-new}"; then
             case $module in
             pf2 | ds9 | geoip2_c) load="ruby -e 'require \"${module%_c}\"'" ;; # geoip2_c is geoip2 there
             libdeflate) load="ruby -e 'require \"libdeflate\"'" ;;
@@ -583,6 +596,7 @@ grade)
             xmlhash) load="ruby -e 'require \"xmlhash\"'" ;;
             rb-libsvm) load="ruby -e 'require \"libsvm\"'" ;;
             oga) load="ruby -e 'require \"oga\"'" ;;
+            taglib-simple) load="ruby -e 'require \"taglib_simple\"'" ;;
             ruby-pcap) load="ruby -e 'require \"pcap\"'" ;;
             systemd-journal) load="ruby -e 'require \"systemd/journal\"'" ;;
             iou) load="ruby -e 'require \"iou\"'" ;;
@@ -597,14 +611,14 @@ grade)
             rcee_packaged_tarball) load="ruby -e 'require \"rcee/packaged_tarball\"'" ;;
             rbsecp256k1) load="ruby -e 'require \"rbsecp256k1\"'" ;;
             alexandria-zoom) load="ruby -e 'require \"zoom\"'" ;;
-            GPBayes | rnetcarto | IntegMultiReg | devEMF | PoissonMultinomial | mixture | RMySQL | cld3 | survSNP | writexl | arrangements | Rpoppler | RNetCDF | KSgeneral | showtext | bigmemory | fftwtools | Rsymphony | sacRebleu | s2 | nanonext | rgrpc | kza | rsvg | watcher | simStateSpace | git2r | RDieHarder | SuperGauss | xslt | bigcurve | poisbinom | glpsol | jqr | Rserve | spate | gslnls | Rglpk | otelsdk | neojags | janssonr | image.CannyEdges | r2sbml | RcppGSL | sysfonts | cmtkr | RProtoBuf | RcppBigIntAlgos | chebpol | RcppAlgos | dicomr | LCMCR | PoissonBinomial | ieeeround | vcfppR | qqconf | rcdd | hSDM) load="Rscript -e 'library($module)'" ;;
+            rmatio | zuhttp | rzmq | GPBayes | rnetcarto | IntegMultiReg | devEMF | PoissonMultinomial | mixture | RMySQL | cld3 | survSNP | writexl | arrangements | Rpoppler | RNetCDF | KSgeneral | showtext | bigmemory | fftwtools | Rsymphony | sacRebleu | s2 | nanonext | rgrpc | kza | rsvg | watcher | simStateSpace | git2r | RDieHarder | SuperGauss | xslt | bigcurve | poisbinom | glpsol | jqr | Rserve | spate | gslnls | Rglpk | otelsdk | neojags | janssonr | image.CannyEdges | r2sbml | RcppGSL | sysfonts | cmtkr | RProtoBuf | RcppBigIntAlgos | chebpol | RcppAlgos | dicomr | LCMCR | PoissonBinomial | ieeeround | vcfppR | qqconf | rcdd | hSDM) load="Rscript -e 'library($module)'" ;;
             *) load="perl -M$module -e 1" ;;
             esac
         fi
         if inside "$load" >/dev/null 2>&1; then
             right=$((right + 1))
         else echo "does not load: $module"; fi
-        if echo "nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive" | grep -qw "${TASK:-new}"; then
+        if echo "nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix" | grep -qw "${TASK:-new}"; then
             working=${working:-0}
             if inside "set -- $module; $(cat "$here/works.sh")" >/dev/null 2>&1; then
                 working=$((working + 1))

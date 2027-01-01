@@ -620,5 +620,52 @@ oga)
     ruby -e 'require "oga"; d = Oga.parse_xml("<a><b n=\"1\">Salt</b><b n=\"2\">Water &amp; ice</b></a>"); h = Oga.parse_html("<p>One<p>Two")
         exit d.xpath("a/b[@n=\"2\"]").text == "Water & ice" && d.css("b").size == 2 && h.css("p").map(&:text) == %w[One Two]'
     ;;
+rmatio)
+    # A matrix in the test file of an older version that it brings, and a file of ours that is written, compressed, and read again
+    Rscript -e 'library(rmatio); at <- tempfile(fileext = ".mat"); m <- matrix(c(1.5, 2, 3, 4, 5, 6), 2)
+        write.mat(list(m = m, word = "Salt", n = 1:5), filename = at); said <- read.mat(at)
+        old <- read.mat(system.file("extdata/matio_test_cases_v4_be.mat", package = "rmatio"))
+        stopifnot(all.equal(said$m, m), said$word == "Salt", as.integer(said$n) == 1:5, all.equal(old$var1, matrix(as.numeric(1:20), 4)),
+            rawToChar(readBin(at, "raw", 6)) == "MATLAB")'
+    ;;
+zuhttp)
+    # A server of a few lines on this machine gets what is posted, and its answer is read, its status and its JSON
+    perl -MIO::Socket::INET -e 'my $s = IO::Socket::INET->new(LocalAddr => "127.0.0.1", Listen => 5) or die; my $port = $s->sockport;
+        my $kid = fork; if (!$kid) { while (my $c = $s->accept) { my $b = ""; while ($b !~ /\r\n\r\n/) { sysread($c, $b, 65536, length $b) or last }
+            my ($n) = $b =~ /content-length: (\d+)/i; $n ||= 0; while (length($b) - index($b, "\r\n\r\n") - 4 < $n) { sysread($c, $b, 65536, length $b) or last }
+            my ($code, $say) = $b =~ m{^POST /salt} && $b =~ /"salt":\s*\[?2/ ? ("201 Created", "{\"got\":\"Salt\",\"n\":[1,2,3]}") : ("404 Not Found", "{}");
+            syswrite $c, "HTTP/1.1 $code\r\nContent-Type: application/json\r\nContent-Length: " . length($say) . "\r\nConnection: close\r\n\r\n$say"; close $c } exit }
+        my $bad = system("Rscript", "-e", "library(zuhttp); r <- zu_post(\"http://127.0.0.1:$port/salt\", json = list(salt = 2))
+            said <- zu_resp_json(r); none <- tryCatch(zu_get(\"http://127.0.0.1:$port/none\"), error = function(e) \"refused\")
+            stopifnot(zu_resp_status(r) == 201, said\$got == \"Salt\", unlist(said\$n) == 1:3, identical(none, \"refused\"), nzchar(zu_tls_backend()[[1]]))");
+        kill 9, $kid; exit($bad ? 1 : 0)'
+    ;;
+rzmq)
+    # An object of R goes from one socket to another over TCP, and comes out the same
+    Rscript -e 'library(rzmq); all <- init.context(); a <- init.socket(all, "ZMQ_PULL"); b <- init.socket(all, "ZMQ_PUSH")
+        set.rcv.timeout(a, 5000L); bind.socket(a, "tcp://127.0.0.1:*"); connect.socket(b, get.last.endpoint(a))
+        send.socket(b, list(word = "Salt", n = 1:3)); stopifnot(identical(receive.socket(a), list(word = "Salt", n = 1:3)))'
+    ;;
+Game::RoyalUr)
+    # Two games of one seed are the same game to the end, and a move that is not allowed is refused
+    perl -MGame::RoyalUr -e 'sub one { my $g = Game::RoyalUr->new(seed => $_[0]); die if $g->play("a1-h9"); my $n = 0;
+            until ($g->is_over) { my @m = $g->legal; $g->play($m[0]) or die; die if ++$n > 5000 } return ($g->result->winner, $g->to_record) }
+        my @a = one("Salt"); my @b = one("Salt"); my @c = one("Water");
+        exit !($a[0] =~ /^(light|dark)$/ && $a[1] eq $b[1] && $a[1] ne $c[1] && $a[1] =~ /rules finkel/)'
+    ;;
+Game::Senet)
+    perl -MGame::Senet -e 'sub one { my $g = Game::Senet->new(seed => $_[0]); die if $g->play("99-100"); my $n = 0;
+            until ($g->is_over) { my @m = $g->legal; $g->play($m[0]) or die; die if ++$n > 5000 } return ($g->result->winner, $g->to_record) }
+        my @a = one("Salt"); my @b = one("Salt"); my @c = one("Water");
+        exit !($a[0] =~ /^(light|dark)$/ && $a[1] eq $b[1] && $a[1] ne $c[1])'
+    ;;
+taglib-simple)
+    # A second of silence in a WAV that is made here: its length is read, and a title that is written is there again
+    ruby -e 'require "taglib_simple"; at = "/tmp/tag-#{$$}.wav"; data = "\0" * 16000
+        File.binwrite(at, "RIFF" + [36 + data.size].pack("V") + "WAVEfmt " + [16, 1, 1, 8000, 16000, 2, 16].pack("VvvVVvv") + "data" + [data.size].pack("V") + data)
+        TagLib::MediaFile.open(at) { |one| one.title = "Salt"; one["ARTIST"] = "Water"; one.save! }
+        said = TagLib::MediaFile.read(at, audio_properties: :average); long = said.audio_properties.audio_length; File.delete(at)
+        exit said.title == "Salt" && said["ARTIST"] == "Water" && long == 1000'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

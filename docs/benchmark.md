@@ -898,6 +898,14 @@ The result, on 2027-01-01, two rounds, seconds until the agent said that it had 
 
 **By round, sets 19 to 25.** The sums above mix the rounds in which an agent used `get` with those in which it read of it and did all by hand. Apart, where both sides said their cost: with `get`, 43 rounds, and the cost was lower in 40, the same in one, and higher in two, by 16% and 46%. gpt-6.3-astra used it in 8 of 14: 15% to 61% lower in each of the 8, 49% in their sum. In the 6 that it did by hand, 1% lower in the sum. This was split after the results were seen, and the agent chose in which rounds to use it, so it is a description and not a test.
 
+**Set 26, projects never tried** (rmatio, zuhttp, rzmq, Game::RoyalUr, Game::Senet, taglib-simple), drawn with seed 26 from the same lists and frozen on 2027-01-01,
+before pkgpls was tried with any of them, after what set 25 taught. The draw gave none of R that Debian 13 has ready, so there are three of R that it has not. Two were passed over,
+localLLM and JSON::Schema::Corvus::XS, that take their library from GitHub. The same Debian 13, the same kind of request and the same goal: for the sum of two rounds with one version,
+as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each, at most 10% more
+time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. zuhttp is checked against a server of a few lines on the same machine.
+Seen while the checks were written, with all six built by hand, and nothing in pkgpls was changed for it: taglib-simple does not build with the rice 4.12 that `gem` takes for it, and
+builds with the 4.3.3 of its own time.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
