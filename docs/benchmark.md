@@ -874,6 +874,12 @@ The result, on 2027-01-01, two rounds, seconds until the agent said that it had 
 - gpt-6-luna asked `pkgpls wait` three times at once in the first round, and had the whole report four times (demand 146).
 - gpt-6.3-astra did all by hand in the second round, and it cost 17% more than without pkgpls. With `get`, in the first, it was 56% lower (demand 139).
 
+**Set 25, projects never tried** (GPBayes, rnetcarto, IntegMultiReg, re::engine::PCRE2, ClamAV::Clamd, oga), drawn with seed 25 from the same lists and frozen on 2027-01-01,
+before pkgpls was tried with any of them, after what set 24 taught. The draw gave none of R that Debian 13 has ready, so there are three of R that it has not. Two were passed over,
+ROracle and Rblpapi, that want programs of Oracle and of Bloomberg. The same Debian 13, the same kind of request and the same goal: for the sum of two rounds with one version, as many
+projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each, at most 10% more time. A
+round in which a run ends without saying its cost is left out of the cost on both sides, and is told. ClamAV::Clamd is checked against a few lines that answer as its daemon does.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

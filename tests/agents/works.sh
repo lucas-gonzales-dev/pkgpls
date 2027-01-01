@@ -582,5 +582,43 @@ ruby-pcap)
         found = []; file = Pcap::Capture.open_offline(path); file.setfilter("udp port 53"); file.each_packet { |one| found << one }; one = found[0]
         exit found.size == 1 && one.udp? && one.sport == 5353 && one.dport == 53 && one.src.to_num_s == "10.0.0.1" && one.udp_data == "Salt"'
     ;;
+GPBayes)
+    # Two functions whose values are in any table, and the Matern that is an exponential
+    Rscript -e 'library(GPBayes); d <- matrix(c(0, 1, 1, 0), 2)
+        stopifnot(all.equal(as.numeric(BesselK(.5, 2)), sqrt(pi / 4) * exp(-2)), abs(HypergU(1, 1, 1) - .596347) < 1e-5,
+            all.equal(as.numeric(matern(d, .5, .5)), as.numeric(exp(-d / .5))))'
+    ;;
+rnetcarto)
+    # Two rings of four that one line joins are two modules
+    Rscript -e 'library(rnetcarto); a <- matrix(0, 8, 8, dimnames = list(letters[1:8], letters[1:8]))
+        a[1:4, 1:4] <- 1; a[5:8, 5:8] <- 1; a[1, 5] <- a[5, 1] <- 1; diag(a) <- 0; a[lower.tri(a)] <- 0
+        said <- netcarto(a, seed = 1L); of <- setNames(said[[1]]$module, said[[1]]$name)
+        stopifnot(length(unique(of[letters[1:4]])) == 1, length(unique(of[letters[5:8]])) == 1, of["a"] != of["e"], said[[2]] > .3)'
+    ;;
+IntegMultiReg)
+    # The fit of its own manual, with its own data, and a prediction from it
+    Rscript -e 'library(IntegMultiReg); data("simIMR"); fit <- imr(platform_data_list = simIMR$platforms, outcome = simIMR$outcome,
+            cov = simIMR$covariates, type_outcome = "binary", nu = c(-4, -3, -4), sample_mcmc = c(200, 100), ssize = 5, seed = 1)
+        said <- coef(fit); all <- unlist(lapply(said, as.numeric)); stopifnot(inherits(fit, "imr"), length(said) == 3, ncol(said[[1]]) == 20,
+            all(all >= 0 & all <= 1), max(all) > min(all))'
+    ;;
+re::engine::PCRE2)
+    # The pattern of its manual, in an object that says that it is of PCRE2, and not of Perl's own engine
+    perl -e 'use re::engine::PCRE2; my $q = qr/(?<=Hello|Hi), (world)/; exit !("Hello, world" =~ $q && $1 eq "world" && "Ho, world" !~ $q
+        && ref($q) eq "re::engine::PCRE2" && join("|", "a1b22" =~ /(\d+)/g) eq "1|22")'
+    ;;
+ClamAV::Clamd)
+    # Against a few lines that answer as clamd does: one file is clean, and one has a signature
+    perl -MClamAV::Clamd -MIO::Socket::UNIX -e 'my $at = "/tmp/clamd-$$"; my $s = IO::Socket::UNIX->new(Local => $at, Listen => 5) or die;
+        my $kid = fork; if (!$kid) { while (my $c = $s->accept) { my $b = ""; while (1) { sysread($c, $b, 65536, length $b) or last;
+            if ($b =~ /^zPING\0/) { syswrite $c, "PONG\0"; last }
+            if ($b =~ /^zINSTREAM\0(.*)\0\0\0\0$/s) { syswrite $c, ($1 =~ /Salt/ ? "stream: Salt-Test FOUND\0" : "stream: OK\0"); last } } close $c } exit }
+        my $d = ClamAV::Clamd->new(socket => $at); my $ok = $d->ping; my $clean = $d->scan("water"); my $bad = $d->scan("Salt in it");
+        kill 9, $kid; unlink $at; exit !($ok && $clean->is_clean && $bad->is_infected && $bad->signature eq "Salt-Test")'
+    ;;
+oga)
+    ruby -e 'require "oga"; d = Oga.parse_xml("<a><b n=\"1\">Salt</b><b n=\"2\">Water &amp; ice</b></a>"); h = Oga.parse_html("<p>One<p>Two")
+        exit d.xpath("a/b[@n=\"2\"]").text == "Water & ice" && d.css("b").size == 2 && h.css("p").map(&:text) == %w[One Two]'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac
