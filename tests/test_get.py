@@ -255,10 +255,9 @@ def test_two_of_r_with_nothing_in_common_do_not_wait_for_each_other(tmp_path):
     assert all(name.partition(":")[2] in " ".join(small.built[0]) for name in three)
 
 
-def test_many_of_cpan_compile_while_the_packages_of_r_are_installed(tmp_path):
+def test_what_is_of_cpan_compiles_while_the_packages_of_r_are_installed(tmp_path):
     system = System(tmp_path, {})
     real, began, installed = system.execute, threading.Event(), threading.Event()
-    many = {f"M{i}": set() for i in range(get.MANY_OF_CPAN)}
 
     def execute(argv, log):
         if "cpanm" in argv and argv[-1] == "Punk":
@@ -273,8 +272,7 @@ def test_many_of_cpan_compile_while_the_packages_of_r_are_installed(tmp_path):
         return real(argv, log)
 
     system.execute = execute
-    tree = lambda names, **more: many | {"Punk": set(many)}  # noqa: E731
-    got = system.get("cran:fw", "cpan:Punk", wide=2, tree=tree)
+    got = system.get("cran:fw", "cpan:Punk", wide=2)
     assert origins(got) == {"cran:fw": "CRAN", "cpan:Punk": "CPAN"} and not system.built
     first = next(line for line in system.lines if "install" in line)
     assert "cpanminus" in first and "r-base-core" not in first

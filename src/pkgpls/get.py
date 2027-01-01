@@ -90,7 +90,6 @@ AT_ONCE = 60  # packages in one question to the package manager
 MAX_BACK = 3  # dependencies of a package of CRAN that go back a release
 BESIDE = 1  # file at the same time, of a second build of R beside the first
 MAX_READ = 40  # sources of what others bring
-MANY_OF_CPAN = 8  # to build one after another, so that they begin before the packages of R come
 _OF_SYSTEM = ("/usr/bin/", "/bin/", "/usr/sbin/")
 
 # How each distribution names them: {} as it is written, {low} in small letters, {dash} without the
@@ -752,10 +751,11 @@ def get(
         beside = None
         several = (wide or min(languages_at_once(), room())) > 1
         first = of_r if slow and others else []
-        # R brings 50 s of packages, and 22 distributions of CPAN waited for them
+        # R brings 50 s of packages, and what CPAN has to compile waited for them: set 17 took 87 s
+        # and not 93 so, in six runs of each
         of_cpan = [one.name for one in rest if one.kind == "cpan"]
         waits_for_r = f"bin:{_PROGRAMS['cran']}" in needs
-        if several and waits_for_r and of_cpan and len(deeper(of_cpan)[1]) >= MANY_OF_CPAN:
+        if several and waits_for_r and of_cpan:
             first = [one for one in rest if one.kind in ("cpan", "gem")]
         if several and first:
             beside = these_first(first)
