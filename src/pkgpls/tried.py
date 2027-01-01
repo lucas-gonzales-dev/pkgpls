@@ -53,9 +53,22 @@ run <- function(code, shows) tryCatch({ setTimeLimit(elapsed = 6, transient = TR
   gives <<- capture.output(suppressWarnings(suppressMessages(
     source(code, globalenv(), print.eval = shows))))
   NULL }, error = conditionMessage)
+# Eleven examples of RMySQL are `if (mysqlHasDefault()) {...}`. Without a server they do
+# nothing, and it was said that one of them ran
+waits <- function(code) {
+  lines <- Filter(function(e) !(is.call(e) && as.character(e[[1]])[1] %in% c("library", "require")),
+    as.list(parse(code)))
+  if (!length(lines)) return(NULL)
+  no <- function(e) identical(tryCatch(eval(e, globalenv()), error = function(x) NA), FALSE)
+  idle <- vapply(lines, function(e) is.call(e) && identical(e[[1]], as.name("if")) &&
+    length(e) == 3 && no(e[[2]]), NA)
+  if (all(idle)) paste(deparse(lines[[1]][[2]]), collapse = " ")
+}
+waiting <- character()
 for (one in names(sort(-much))) {
-  if ((tries <- tries + 1) > 5) break
   code <- codes[[one]]
+  if (!is.null(wait <- suppressWarnings(waits(code)))) { waiting <- c(waiting, wait); next }
+  if ((tries <- tries + 1) > 5) break
   failed <- run(code, TRUE)
   if (!is.null(failed)) failed <- run(code, FALSE)  # what prints it can be only suggested
   setTimeLimit()
@@ -67,6 +80,7 @@ for (one in names(sort(-much))) {
     asks <- unlist(regmatches(code, gregexpr("requireNamespace[(][\\"'][A-Za-z0-9.]+", code)))
     for (other in unique(gsub("^.*[\\"']", "", asks)))
       if (!nzchar(system.file(package = other))) cat("\\npkgpls-without", other, "\\n")
+    if (length(waiting)) cat("\\npkgpls-waits", length(waiting), waiting[1], "\\n")
     cat("\\npkgpls-ran its own example", one, "\\n"); quit(status = 0)
   }
   if (is.null(why)) why <- paste0(one, ": ", failed)
@@ -184,7 +198,7 @@ def _said(argv: Sequence[str], name: str, folder: str | Path, most: float = 15) 
 def tried(kind: str, name: str) -> str:
     """What was run and how it ended, or nothing if it brings nothing to run in a short time."""
     if kind == "gem":
-        return _of_readme(name)
+        return _tested_gem(name) or _of_readme(name)
     if kind == "cran":
         with tempfile.TemporaryDirectory(prefix="pkgpls-try-") as folder:
             _, said = _said(["Rscript", "-e", _R_TRIES], name, folder)
@@ -192,7 +206,13 @@ def tried(kind: str, name: str) -> str:
             _CODE_OF[name] = re.findall(r"^ ?pkgpls-code (.*)$", said, re.M)
             _GAVE[name] = re.findall(r"^ ?pkgpls-gives (.*)$", said, re.M)
             without = re.findall(r"^pkgpls-without ([\w.]+)", said, re.M)
-            return f"{ran[1]} ran" + (
+            idle = re.search(r"^pkgpls-waits (\d+) (.{1,80}?) *$", said, re.M)
+            rest = (
+                f"; {idle[1]} more did nothing, for they want `{idle[2]}`, and here it is not so"
+                if idle
+                else ""
+            )
+            return f"{ran[1]} ran{rest}" + (
                 f", but for a part that works only with {' and '.join(without)}, which it suggests:"
                 f" if you use it, pkgpls get {' '.join(f'cran:{other}' for other in without)}"
                 if without
@@ -315,6 +335,96 @@ def _tested(built: Path, name: str) -> str:
         why.append(f"{late} not run, for the limit of {MAX_TESTS} s; all of them: {everything}")
     rest = f", none failed ({', '.join(why)})" if why else ""
     return f"{passed} of the {len(files)} files of its own tests ran and pass{rest}"
+
+
+_GEM_AT = """s = Gem::Specification.find_all_by_name(ENV["PKGPLS_NAME"]).max_by(&:version)
+print s.gem_dir if s"""
+# What measures how much of the code is tested, and the Gemfile of its authors, are not for here
+_NOT_HERE = ("simplecov", "simplecov-cobertura", "coveralls", "codecov", "bundler/setup")
+_QUIET = """module SimpleCov
+  def self.method_missing(*) = self
+  def self.respond_to_missing?(*) = true
+  def self.start(*) = nil
+  const_set(:Formatter, Module.new { def self.const_missing(_) = Class.new })
+end
+"""
+_RUNS_TEST = """gem ENV["PKGPLS_NAME"]
+file = ARGV.shift
+if file.end_with?("_spec.rb")
+  begin require "rspec/core"; rescue LoadError; abort "pkgpls-wants rspec"; end
+  exit RSpec::Core::Runner.run([file])
+end
+load file
+"""
+# rspec: 41 examples, 2 failures, 1 pending. minitest: 9 runs, 20 assertions, 0 failures, 1 errors
+_COUNTS = re.compile(
+    r"^(\d+) (?:examples?|runs|tests), (?:\d+ assertions, )?(\d+) failures?(?:, (\d+) errors)?"
+    r"(?:, (\d+) (?:pending|pendings|skips))?",
+    re.M,
+)
+# rspec: "  1) Id128 is one\n     Failure/Error: raise ...\n\n     JournalError:\n  No such file".
+# minitest: "  1) Error:\nTestIOU#test_x:\nErrno::ENOSYS: Function not implemented"
+_FAILS = re.compile(
+    r"^ +1\) (?:(?:Failure|Error):\n(?P<test>\S+?)(?: \[[^\]\n]*\])?:\n(?P<says>[^\n]+)"
+    r"|(?P<spec>[^\n]+)\n +Failure/Error:.*?\n\s*\n(?P<why>(?: {5}[^\n#]+\n){1,3}))",
+    re.M | re.S,
+)
+MAX_GEM = 20 << 20
+
+
+def _tested_gem(name: str) -> str:
+    """The tests that a gem brings, in a copy of it. Haiku and Sonnet 5.6 made a journal by hand for
+    systemd-journal, that brings one with its tests."""
+    _, at = _said(["ruby", "-e", _GEM_AT], name, "/")
+    gem = Path(at.strip() or "/nowhere")
+    files = [*gem.glob("spec/**/*_spec.rb"), *gem.glob("test/**/test_*.rb")]
+    files = sorted({*files, *gem.glob("test/**/*_test.rb")} - {gem / "test/test_helper.rb"})
+    if not files or sum(one.stat().st_size for one in gem.rglob("*") if one.is_file()) > MAX_GEM:
+        return ""
+    with tempfile.TemporaryDirectory(prefix="pkgpls-try-") as folder:
+        copy, quiet = Path(folder, gem.name), Path(folder, "quiet")
+        shutil.copytree(gem, copy, symlinks=True)
+        for one in _NOT_HERE:
+            (quiet / one).parent.mkdir(parents=True, exist_ok=True)
+            (quiet / f"{one}.rb").write_text("" if one == "bundler/setup" else _QUIET)
+        begins = [
+            "env",
+            f"HOME={folder}",
+            "ruby",
+            f"-I{quiet}",
+            "-Ispec",
+            "-Itest",
+            "-e",
+            _RUNS_TEST,
+        ]
+        start = time.monotonic()
+
+        def run(file: Path) -> tuple[int, str]:
+            left = MAX_TESTS - (time.monotonic() - start)
+            argv = [*begins, str(copy / file.relative_to(gem))]
+            return _said(argv, name, copy, left) if left > 0 else (124, "")
+
+        with ThreadPoolExecutor(TESTS_AT_ONCE) as pool:
+            ran = list(pool.map(run, files))
+    if any("pkgpls-wants rspec" in said for _, said in ran):
+        _WANTED_BY[name] = ["rspec"]
+    counts = [[int(n or 0) for n in one] for _, said in ran for one in _COUNTS.findall(said)]
+    whole, failed, broken, skipped = (
+        (sum(one) for one in zip(*counts, strict=True)) if counts else [0] * 4
+    )
+    passed = whole - failed - broken - skipped
+    if passed < 1 or failed + broken > passed:
+        return ""  # it is not known whose fault it is
+    lost = sum(code == 124 or not _COUNTS.search(said) for code, said in ran)
+    why = [f"{failed + broken} fail here"] * bool(failed + broken)
+    if why and (first := next(filter(None, (_FAILS.search(said) for _, said in ran)), None)):
+        says = " ".join((first["says"] or first["why"]).split())
+        first_of_them = f"{(first['test'] or first['spec'])[:80]}: {says[:110]}"
+        # "Systemd::JournalError:" would come out of cli._safe with a mark in it
+        why[0] += f", the first is {first_of_them.replace('::', '.')}"
+    why += [f"{skipped} skip themselves"] * bool(skipped)
+    why += [f"{lost} of its {len(files)} files of them did not run"] * bool(lost)
+    return f"{passed} of its own tests ran and pass" + (f" ({', '.join(why)})" if why else "")
 
 
 def _built_at(module: str, *, with_tests: bool = True) -> Path | None:

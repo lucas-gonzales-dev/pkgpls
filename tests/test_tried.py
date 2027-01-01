@@ -176,6 +176,7 @@ def test_the_code_of_a_readme_is_run_only_if_it_calls_nothing_but_the_gem(
         ran.append(argv)
         return 0, '\npkgpls-ran\npkgpls-gives "Hello, World!"\n'
 
+    monkeypatch.setattr(tried, "_tested_gem", lambda name: "")
     monkeypatch.setattr(tried, "_said", said)
     assert tried.tried("gem", "deflate") == ("the example of its README ran" if runs else "")
     assert bool(ran) is runs
@@ -188,6 +189,56 @@ def test_what_the_example_of_r_printed_is_shown(monkeypatch):
     monkeypatch.setattr(tried, "_said", lambda argv, name, folder: (0, said))
     assert tried.tried("cran", "jqx") == "its own example jq ran"
     assert tried.usage("cran", "jqx") == ["library(jqx)", "jq(x)", "#=> [1] 7"]
+
+
+def test_an_example_of_r_that_waits_for_a_server_proves_nothing(monkeypatch):
+    said = "pkgpls-waits 5 mysqlHasDefault() \n\npkgpls-ran its own example dbDataType\n"
+    monkeypatch.setattr(tried, "_said", lambda argv, name, folder: (0, said))
+    assert tried.tried("cran", "RMySQL") == (
+        "its own example dbDataType ran; 5 more did nothing, for they want `mysqlHasDefault()`,"
+        " and here it is not so"
+    )
+
+
+def _gem(tmp_path, monkeypatch, files, outputs):
+    gem = tmp_path / "gem-1.0"
+    for file in files:
+        (gem / file).parent.mkdir(parents=True, exist_ok=True)
+        (gem / file).write_text("")
+    runs = []
+
+    def said(argv, name, folder, most=15):
+        if argv[:2] == ["ruby", "-e"]:
+            return 0, str(gem)
+        runs.append((argv[-1], folder))
+        return 0, next(out for file, out in outputs.items() if argv[-1].endswith(file))
+
+    monkeypatch.setattr(tried, "_said", said)
+    return gem, runs
+
+
+def test_the_tests_that_a_gem_brings_are_run_in_a_copy_of_it(monkeypatch, tmp_path):
+    outputs = {
+        "journal_spec.rb": (
+            "Failures:\n\n  1) Id128 machine_id is one\n"
+            "     Failure/Error: raise JournalError if rc < 0\n\n"
+            "     Systemd::JournalError:\n       No such file or directory\n     # ./lib/a.rb\n\n"
+            "41 examples, 2 failures, 1 pending\n"
+        ),
+        "test_iou.rb": "9 runs, 20 assertions, 0 failures, 1 errors, 0 skips\n",
+    }
+    files = ["spec/x/journal_spec.rb", "test/test_iou.rb", "test/test_helper.rb"]
+    gem, runs = _gem(tmp_path, monkeypatch, files, outputs)
+    assert tried._tested_gem("iou") == (
+        "46 of its own tests ran and pass (3 fail here, the first is Id128 machine_id is one:"
+        " Systemd.JournalError: No such file or directory, 1 skip themselves)"
+    )
+    assert len(runs) == 2 and not any(str(gem) in str(one) for one in runs)
+
+
+def test_a_gem_whose_tests_want_rspec_says_so(monkeypatch, tmp_path):
+    _gem(tmp_path, monkeypatch, ["spec/a_spec.rb"], {"a_spec.rb": "pkgpls-wants rspec\n"})
+    assert tried._tested_gem("journal") == "" and tried.skipped_for("journal") == ["rspec"]
 
 
 def test_a_readme_with_no_code_is_not_what_an_agent_is_sent_to(monkeypatch, tmp_path):

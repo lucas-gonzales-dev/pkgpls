@@ -66,6 +66,8 @@ _NAMES = {
     "pypi": re.compile(r"[A-Za-z0-9](?:[\w.-]*[A-Za-z0-9])?"),
 }
 MAX_PARTS_WANT = 4
+WAITS = r" did nothing, for they want "  # the examples of RMySQL, with no server
+_NO_PROOF = rf" stops, | fails$|{WAITS}"
 _PROGRAMS = {"cran": "Rscript", "cpan": "perl", "gem": "ruby", "pypi": "python3"}
 _INSTALLERS = {"cran": ("bin:Rscript",), "cpan": ("bin:cpanm",), "gem": ("bin:gem",), "pypi": ()}
 _COMPILERS = ("bin:gcc", "bin:g++", "bin:make", "bin:pkg-config")
@@ -870,8 +872,19 @@ def get(
             list(pool.map(tries, [one for one in wanted if not one.error and not one.tried]))
             # Five models installed DBD::SQLite by hand, to run the tests that skip without it
             again = []
-            for one in [one for one in wanted if one.kind == "cpan" and one.tried]:
-                named_by = {p: m for m in skips(one.name) if (p := provider(f"perl:{m}", distro))}
+            for one in wanted:
+                if one.error or not (one.kind == "gem" or (one.kind == "cpan" and one.tried)):
+                    continue
+                named_by = {}
+                for name in skips(one.name):
+                    of_gem = one.kind == "gem"  # ruby-rspec
+                    package = (
+                        ready_name(Wanted("gem", name), distro)
+                        if of_gem
+                        else provider(f"perl:{name}", distro)
+                    )
+                    if package:
+                        named_by[package] = name
                 few = light(named_by)
                 for package in install(few) & set(few) & set(got.installed):
                     got.unasked.add(package)
@@ -1035,9 +1048,13 @@ def told(got: Got) -> list[str]:
     ran = [
         str(one)
         for one in got.wanted
-        if one.tried and not (one.error or one.lacks or re.search(r" stops, | fails$", one.tried))
+        if one.tried and not (one.error or one.lacks or re.search(_NO_PROOF, one.tried))
     ]
-    left = [str(one) for one in got.wanted if one.manual and not one.error]
+    left = [
+        str(one)
+        for one in got.wanted
+        if not one.error and (one.manual or re.search(WAITS, one.tried))
+    ]
     if ran and left:
         lines.append(
             f"{' '.join(ran)} did their own work just now, as said above."

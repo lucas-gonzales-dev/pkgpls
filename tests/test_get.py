@@ -754,6 +754,16 @@ def test_what_a_part_of_a_module_wants_and_nothing_declares_is_brought(tmp_path)
     ) in get.told(got)
 
 
+def test_what_waits_for_a_server_is_left_to_try(tmp_path):
+    system = System(tmp_path, {}, builds=["cran:RMySQL", "cran:cld3"])
+    idle = "its own example a ran; 5 more did nothing, for they want `has()`, and here it is not so"
+    got = system.get(
+        "cran:RMySQL", "cran:cld3", use=lambda kind, name: idle if name == "RMySQL" else "ran"
+    )
+    said = "\n".join(get.told(got))
+    assert "cran:cld3 did their own work just now" in said and "Only cran:RMySQL is left" in said
+
+
 def test_small_data_that_a_library_recommends_is_installed(tmp_path):
     system = System(tmp_path, {"libtext-hunspell-perl": "cpan:Text::Hunspell"})
     got = system.get(
