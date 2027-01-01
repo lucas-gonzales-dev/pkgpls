@@ -547,5 +547,40 @@ systemd-journal)
     ruby -e 'require "systemd/journal"; file = File.join(Gem.loaded_specs["systemd-journal"].full_gem_path, "spec/fixtures/test.journal")
         said = Systemd::Journal.new(file: file).map { |entry| entry.message }; exit said.size > 10 && said.compact.size > 10 && Systemd::Id128.random.size == 32'
     ;;
+devEMF)
+    # A drawing with a word in it, in a file that begins as an EMF does
+    Rscript -e 'library(devEMF); path <- tempfile(fileext = ".emf"); emf(path); plot(1:3, main = "Salt"); invisible(dev.off())
+        said <- readBin(path, "raw", file.size(path)); stopifnot(identical(as.integer(said[1:4]), c(1L, 0L, 0L, 0L)),
+            rawToChar(said[41:44]) == " EMF", length(said) > 1000)'
+    ;;
+PoissonMultinomial)
+    # Two trials and three ends: what it gives is what is worked out by hand, and all of it is 1
+    Rscript -e 'library(PoissonMultinomial); p <- matrix(c(.1, .2, .7, .3, .3, .4), nrow = 2, byrow = TRUE)
+        stopifnot(all.equal(as.numeric(dpmd(p, xmat = c(2, 0, 0))), .03), all.equal(as.numeric(dpmd(p, xmat = c(1, 1, 0))), .1 * .3 + .2 * .3),
+            all.equal(sum(dpmd(p)), 1))'
+    ;;
+mixture)
+    # Two clouds of points far from each other are two groups
+    Rscript -e 'library(mixture); set.seed(1); x <- rbind(matrix(rnorm(120), 60), matrix(rnorm(120, 9), 60))
+        found <- gpcm(x, G = 2, mnames = "VVV", start = 2)$map
+        stopifnot(length(found) == 120, length(unique(found[1:60])) == 1, length(unique(found[61:120])) == 1, found[1] != found[120])'
+    ;;
+Tie::OrderedHash)
+    perl -MTie::OrderedHash -e 'tie my %h, "Tie::OrderedHash"; $h{$_} = ord for qw(z a m); delete $h{a}; $h{b} = 1;
+        my $o = Tie::OrderedHash->new(one => 1, two => 2); $o->Push(three => 3); my ($k, $v) = $o->Pop;
+        exit !(join(",", keys %h) eq "z,m,b" && "$k$v" eq "three3" && join(",", $o->Keys) eq "one,two")'
+    ;;
+Tree::RB::XS)
+    perl -MTree::RB::XS=:get -e 'my $t = Tree::RB::XS->new; $t->put($_ => ord) for qw(z m a); $t->delete("z"); $t->put(k => 5);
+        exit !($t->get("k") == 5 && $t->get_node("b", GET_GE)->key eq "k" && $t->max_node->key eq "m" && $t->max_node->index == 2)'
+    ;;
+ruby-pcap)
+    # A file with one packet of UDP, written here, and what it says of it
+    ruby -e 'require "pcap"; said = "Salt"; udp = [5353, 53, 8 + said.size, 0].pack("n4") + said
+        ip = [0x45, 0, 20 + udp.size, 1, 0, 64, 17, 0, 10, 0, 0, 1, 10, 0, 0, 2].pack("CCnnnCCnC8"); all = "\0" * 12 + [0x800].pack("n") + ip + udp
+        path = "/tmp/one-#{$$}.pcap"; File.binwrite(path, [0xa1b2c3d4, 2, 4, 0, 0, 65535, 1].pack("LSSlLLL") + [1, 0, all.size, all.size].pack("L4") + all)
+        found = []; file = Pcap::Capture.open_offline(path); file.setfilter("udp port 53"); file.each_packet { |one| found << one }; one = found[0]
+        exit found.size == 1 && one.udp? && one.sport == 5353 && one.dport == 53 && one.src.to_num_s == "10.0.0.1" && one.udp_data == "Salt"'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

@@ -853,6 +853,14 @@ The result, on 2027-01-01, two rounds, seconds until the agent said that it had 
 - The report said of RMySQL that its own example ran. That example does something only where a server is configured, so it had done nothing, and two models saw that (demand 144).
 - gpt-6.3-astra did all by hand in the first round, and its cost was the same as without pkgpls. With `get`, in the second, it was 57% lower (demand 139).
 
+**Set 24, projects never tried** (devEMF, PoissonMultinomial, mixture, Tie::OrderedHash, Tree::RB::XS, ruby-pcap), drawn with seed 24 from the same lists and frozen on
+2027-01-01, before pkgpls was tried with any of them, after what set 23 taught. The draw gave none of R that Debian 13 has ready, so there are three of R that it has not. Two were
+passed over, Gnome2::Vte and GStreamer::Interfaces, for Debian 13 does not have the libraries that they want. The same Debian 13, the same kind of request and the same goal: for
+the sum of two rounds with one version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any
+lower cost; and for each, at most 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told.
+Seen while the checks were written, with all six built by hand, and nothing in pkgpls was changed for it: ruby-pcap does not build as it is with the gcc 14 of Debian 13, which
+refuses its old C, and builds with `-Wno-error=implicit-int`.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

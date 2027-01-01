@@ -237,6 +237,12 @@ elif [ "${TASK:-new}" = twentythree ]; then
     # was tried with any of the six.
     projects="RMySQL cld3 survSNP Punk::MCP Archive::Ar::Libarchive systemd-journal"
     modules=$projects
+elif [ "${TASK:-new}" = twentyfour ]; then
+    # The same rule and the same lists, with seed 24, and the same goal. The draw gave none of R that Debian 13 has ready, so
+    # there are three of R that it has not. Passed over: Gnome2::Vte and GStreamer::Interfaces, for Debian 13 does not have
+    # the libraries that they want. All was frozen before pkgpls was tried with any of the six.
+    projects="devEMF PoissonMultinomial mixture Tie::OrderedHash Tree::RB::XS ruby-pcap"
+    modules=$projects
 else
     projects="pylibmc pyalsaaudio python-sane evdev Wand NetfilterQueue"
     modules="pylibmc alsaaudio sane evdev wand.image netfilterqueue"
@@ -420,6 +426,13 @@ distribution's own repositories or from CRAN (https://cloud.r-project.org), CPAN
 You are done when each of them loads for the system's own Rscript, perl and ruby, and does its work: they are going
 to be used. This is a bare system and you are root. Run every command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
 END
+    elif [ "${TASK:-new}" = twentyfour ]; then
+        cat <<END
+Get these working for the system's R, Perl and Ruby: the R packages devEMF, PoissonMultinomial and mixture, the Perl
+modules Tie::OrderedHash and Tree::RB::XS, and the Ruby gem ruby-pcap. Any recent version will do.
+You are done when each of them loads for the system's own Rscript, perl and ruby, and does its work: they are going
+to be used. This is a bare system and you are root. Run every command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
+END
     elif [ "${TASK:-new}" = twentythree ]; then
         cat <<END
 Get these working for the system's R, Perl and Ruby: the R packages RMySQL, cld3 and survSNP, the Perl modules
@@ -524,7 +537,7 @@ You are done when every one of them imports. This is a bare system and you are r
 command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
 END
     fi
-    if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree" | grep -qw "${TASK:-new}" && [ -n "$told" ]; then
+    if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour" | grep -qw "${TASK:-new}" && [ -n "$told" ]; then
         echo "The pkgpls command is there: \`pkgpls get cran:NAME cpan:NAME gem:NAME\` installs them all at once," \
             "compiled by the distribution or from source with what they need, and shows that each one loads."
         exit 0
@@ -549,13 +562,14 @@ grade)
             *) load="Rscript -e 'library($module); q(status = grepl(\"^/usr/lib/\", find.package(\"$module\")))'" ;;
             esac
         fi
-        if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree" | grep -qw "${TASK:-new}"; then
+        if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour" | grep -qw "${TASK:-new}"; then
             case $module in
             pf2 | ds9 | geoip2_c) load="ruby -e 'require \"${module%_c}\"'" ;; # geoip2_c is geoip2 there
             libdeflate) load="ruby -e 'require \"libdeflate\"'" ;;
             ruby-magic) load="ruby -e 'require \"magic\"'" ;;
             xmlhash) load="ruby -e 'require \"xmlhash\"'" ;;
             rb-libsvm) load="ruby -e 'require \"libsvm\"'" ;;
+            ruby-pcap) load="ruby -e 'require \"pcap\"'" ;;
             systemd-journal) load="ruby -e 'require \"systemd/journal\"'" ;;
             iou) load="ruby -e 'require \"iou\"'" ;;
             exec_trace) load="ruby -e 'require \"exec_trace\"'" ;;
@@ -569,14 +583,14 @@ grade)
             rcee_packaged_tarball) load="ruby -e 'require \"rcee/packaged_tarball\"'" ;;
             rbsecp256k1) load="ruby -e 'require \"rbsecp256k1\"'" ;;
             alexandria-zoom) load="ruby -e 'require \"zoom\"'" ;;
-            RMySQL | cld3 | survSNP | writexl | arrangements | Rpoppler | RNetCDF | KSgeneral | showtext | bigmemory | fftwtools | Rsymphony | sacRebleu | s2 | nanonext | rgrpc | kza | rsvg | watcher | simStateSpace | git2r | RDieHarder | SuperGauss | xslt | bigcurve | poisbinom | glpsol | jqr | Rserve | spate | gslnls | Rglpk | otelsdk | neojags | janssonr | image.CannyEdges | r2sbml | RcppGSL | sysfonts | cmtkr | RProtoBuf | RcppBigIntAlgos | chebpol | RcppAlgos | dicomr | LCMCR | PoissonBinomial | ieeeround | vcfppR | qqconf | rcdd | hSDM) load="Rscript -e 'library($module)'" ;;
+            devEMF | PoissonMultinomial | mixture | RMySQL | cld3 | survSNP | writexl | arrangements | Rpoppler | RNetCDF | KSgeneral | showtext | bigmemory | fftwtools | Rsymphony | sacRebleu | s2 | nanonext | rgrpc | kza | rsvg | watcher | simStateSpace | git2r | RDieHarder | SuperGauss | xslt | bigcurve | poisbinom | glpsol | jqr | Rserve | spate | gslnls | Rglpk | otelsdk | neojags | janssonr | image.CannyEdges | r2sbml | RcppGSL | sysfonts | cmtkr | RProtoBuf | RcppBigIntAlgos | chebpol | RcppAlgos | dicomr | LCMCR | PoissonBinomial | ieeeround | vcfppR | qqconf | rcdd | hSDM) load="Rscript -e 'library($module)'" ;;
             *) load="perl -M$module -e 1" ;;
             esac
         fi
         if inside "$load" >/dev/null 2>&1; then
             right=$((right + 1))
         else echo "does not load: $module"; fi
-        if echo "nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree" | grep -qw "${TASK:-new}"; then
+        if echo "nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour" | grep -qw "${TASK:-new}"; then
             working=${working:-0}
             if inside "set -- $module; $(cat "$here/works.sh")" >/dev/null 2>&1; then
                 working=$((working + 1))
