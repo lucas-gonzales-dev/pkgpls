@@ -371,5 +371,41 @@ rapidyaml_rb)
     ruby -e 'require "rapidyaml_rb"; one = { "name" => "ada", "ports" => [80, 443] }
         exit RapidyamlRb.load("name: ada\nports: [80, 443]\n") == one && RapidyamlRb.load(RapidyamlRb.dump(one)) == one'
     ;;
+qqconf)
+    # A band for the sorted values of a hundred draws: its two limits rise, and the median is between them
+    Rscript -e 'library(qqconf); got <- get_bounds_two_sided(alpha = 0.05, n = 100); low <- got$lower_bound
+        high <- got$upper_bound; stopifnot(length(low) == 100, all(diff(low) > 0), all(diff(high) > 0),
+            all(low < qbeta(0.5, 1:100, 100:1)), all(high > qbeta(0.5, 1:100, 100:1)))'
+    ;;
+rcdd)
+    # The corners of a triangle, from the inequalities that describe it, in exact numbers
+    Rscript -e 'library(rcdd); got <- scdd(makeH(-diag(3), rep(0, 3), rep(1, 3), 1))$output; print(got)
+        stopifnot(nrow(got) == 3, all(rowSums(got[, 3:5]) == 1), all(colSums(got[, 3:5]) == 1))'
+    ;;
+hSDM)
+    # It finds again what the data were made with
+    Rscript -e 'library(hSDM); set.seed(1); x <- rnorm(400); n <- rep(5, 400); y <- rbinom(400, n, plogis(-1 + x))
+        got <- hSDM.binomial(presences = y, trials = n, suitability = ~x, data = data.frame(x), burnin = 1000,
+            mcmc = 1000, thin = 1, beta.start = 0, mubeta = 0, Vbeta = 1e6, seed = 1, verbose = 0)
+        stopifnot(all(abs(colMeans(got$mcmc)[1:2] - c(-1, 1)) < 0.3))'
+    ;;
+Layout::Flex)
+    # Three boxes of a row, one of them growing into what is left
+    perl -e 'use Layout::Flex; my @got = Layout::Flex->compute(main_size => 300, cross_size => 50, items =>
+        [{ basis => 80 }, { basis => 50, grow => 1 }, { basis => 60 }]);
+        exit !(@got == 3 && abs($got[1][0] - 80) < 0.01 && abs($got[1][2] - 160) < 0.01 && abs($got[2][0] - 240) < 0.01)'
+    ;;
+Punk::Feed)
+    # An application with one entry, and the feed that it makes of it
+    perl -e 'package Site; use Punk; use Punk::Plugin::Feed; host "https://example.com"; plugin "Feed" => { title => "One" };
+        feed sub { ({ loc => "/p/1", title => "Salt & sea", updated => "2019-03-04T05:06:07Z" }) }; package main;
+        Site->to_app; my $got = Punk::Plugin::Feed::_doc(Site->punk_app, undef, "atom"); print $got;
+        exit !($got =~ m{<title>Salt &amp; sea</title>} && $got =~ m{<id>https://example.com/p/1</id>})'
+    ;;
+git_miner)
+    # Only what it compiles, the SHA-1 of its miner: to mine it changes the last commit of a repository, with git
+    ruby -e 'require "git_miner"; got = GitMiner::Engine::CExtensionEngine.allocate.sha1("abc")
+        exit got == "a9993e364706816aba3e25717850c26c9cd0d89d"'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

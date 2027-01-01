@@ -769,6 +769,13 @@ The result, on 2027-01-01, two rounds, seconds until the agent said that it had 
 - The report of `get` said that vcfppR was incomplete, only because R had no codetools, a package that R recommends, and so did not try it (demand 136). In all eight runs with pkgpls the agent then worked out by itself how vcfppR is used, in three to seven commands, and in seven of them it installed codetools.
 - In all eight runs with pkgpls the agent installed a virtual screen to try Gtk2::TrayIcon (demand 137).
 
+**Set 20, projects never tried** (qqconf, rcdd, hSDM, Layout::Flex, Punk::Feed, git_miner), drawn with seed 20 from the same lists, none passed over, and frozen on
+2027-01-01, before pkgpls was tried with any of them, after what set 19 taught. The same Debian 13 and the same kind of request. **It is the first set whose goal is on cost, and not
+on time:** what a user pays is tokens, and they would wait for the agent alone anyway. For the sum of two rounds with one version: as many projects that work; for Claude Haiku 5.5,
+Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each, at most 10% more time. The cost of Claude is what Claude Code
+says, and that of the GPT models is worked out as in set 19, with the same prices. A round in which a run ends without saying its cost is left out of the cost on both sides, and
+is told. git_miner is checked only in what it compiles, for to mine it needs git and a repository.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
