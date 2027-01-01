@@ -811,6 +811,13 @@ The result, on 2027-01-01, two rounds, seconds until the agent said that it had 
 - `get` left out EAV::XS in all seven runs that used it, and did not say why. Each agent found by hand that it wants libidn2 (demand 140, corrected after the set).
 - The checks that only load a project failed for the three of R in all 16 runs, with and without pkgpls: they were asked of Perl, by a mistake of ours in `box.sh`. Each was loaded and used by the check of what it does, and that is the one that counts here.
 
+**Set 22, projects never tried** (writexl, arrangements, Rpoppler, Alien::sqlite, Net::Libwebsockets, iou), drawn with seed 22 from the same lists and frozen on
+2027-01-01, before pkgpls was tried with any of them, after what set 21 taught. Three were passed over: fastPLS, which wants R 4.6, that Debian 13 does not have; Alien::ngtcp2,
+which downloads its library from GitHub; and getargv, which is only for macOS. The same Debian 13, the same kind of request and the same goal: for the sum of two rounds with one
+version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each, at most
+10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. Net::Libwebsockets loads, and its client does not: it wants
+X::Tiny, and a loop of AnyEvent or IO::Async, and declares neither. That was seen while the checks were written, on a system made by hand, and pkgpls was not changed for it.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

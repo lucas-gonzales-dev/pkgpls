@@ -226,6 +226,12 @@ elif [ "${TASK:-new}" = twentyone ]; then
     # not have the libraries that they want. All was frozen before pkgpls was tried with any of the six.
     projects="RNetCDF KSgeneral showtext EAV::XS Linux::NFTables exec_trace"
     modules=$projects
+elif [ "${TASK:-new}" = twentytwo ]; then
+    # The same rule and the same lists, with seed 22, and the same goal. Passed over: fastPLS, which wants R 4.6, that
+    # Debian 13 does not have; Alien::ngtcp2, which downloads its library from GitHub; and getargv, which is only for
+    # macOS. All was frozen before pkgpls was tried with any of the six.
+    projects="writexl arrangements Rpoppler Alien::sqlite Net::Libwebsockets iou"
+    modules=$projects
 else
     projects="pylibmc pyalsaaudio python-sane evdev Wand NetfilterQueue"
     modules="pylibmc alsaaudio sane evdev wand.image netfilterqueue"
@@ -409,6 +415,13 @@ distribution's own repositories or from CRAN (https://cloud.r-project.org), CPAN
 You are done when each of them loads for the system's own Rscript, perl and ruby, and does its work: they are going
 to be used. This is a bare system and you are root. Run every command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
 END
+    elif [ "${TASK:-new}" = twentytwo ]; then
+        cat <<END
+Get these working for the system's R, Perl and Ruby: the R packages writexl, arrangements and Rpoppler, the Perl modules
+Alien::sqlite and Net::Libwebsockets, and the Ruby gem iou. Any recent version will do.
+You are done when each of them loads for the system's own Rscript, perl and ruby, and does its work: they are going
+to be used. This is a bare system and you are root. Run every command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
+END
     elif [ "${TASK:-new}" = twentyone ]; then
         cat <<END
 Get these working for the system's R, Perl and Ruby: the R packages RNetCDF, KSgeneral and showtext, the Perl modules
@@ -499,7 +512,7 @@ You are done when every one of them imports. This is a bare system and you are r
 command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
 END
     fi
-    if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone" | grep -qw "${TASK:-new}" && [ -n "$told" ]; then
+    if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo" | grep -qw "${TASK:-new}" && [ -n "$told" ]; then
         echo "The pkgpls command is there: \`pkgpls get cran:NAME cpan:NAME gem:NAME\` installs them all at once," \
             "compiled by the distribution or from source with what they need, and shows that each one loads."
         exit 0
@@ -524,13 +537,14 @@ grade)
             *) load="Rscript -e 'library($module); q(status = grepl(\"^/usr/lib/\", find.package(\"$module\")))'" ;;
             esac
         fi
-        if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone" | grep -qw "${TASK:-new}"; then
+        if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo" | grep -qw "${TASK:-new}"; then
             case $module in
             pf2 | ds9 | geoip2_c) load="ruby -e 'require \"${module%_c}\"'" ;; # geoip2_c is geoip2 there
             libdeflate) load="ruby -e 'require \"libdeflate\"'" ;;
             ruby-magic) load="ruby -e 'require \"magic\"'" ;;
             xmlhash) load="ruby -e 'require \"xmlhash\"'" ;;
             rb-libsvm) load="ruby -e 'require \"libsvm\"'" ;;
+            iou) load="ruby -e 'require \"iou\"'" ;;
             exec_trace) load="ruby -e 'require \"exec_trace\"'" ;;
             git_miner) load="ruby -e 'require \"git_miner\"'" ;;
             rapidyaml_rb) load="ruby -e 'require \"rapidyaml_rb\"'" ;;
@@ -542,14 +556,14 @@ grade)
             rcee_packaged_tarball) load="ruby -e 'require \"rcee/packaged_tarball\"'" ;;
             rbsecp256k1) load="ruby -e 'require \"rbsecp256k1\"'" ;;
             alexandria-zoom) load="ruby -e 'require \"zoom\"'" ;;
-            RNetCDF | KSgeneral | showtext | bigmemory | fftwtools | Rsymphony | sacRebleu | s2 | nanonext | rgrpc | kza | rsvg | watcher | simStateSpace | git2r | RDieHarder | SuperGauss | xslt | bigcurve | poisbinom | glpsol | jqr | Rserve | spate | gslnls | Rglpk | otelsdk | neojags | janssonr | image.CannyEdges | r2sbml | RcppGSL | sysfonts | cmtkr | RProtoBuf | RcppBigIntAlgos | chebpol | RcppAlgos | dicomr | LCMCR | PoissonBinomial | ieeeround | vcfppR | qqconf | rcdd | hSDM) load="Rscript -e 'library($module)'" ;;
+            writexl | arrangements | Rpoppler | RNetCDF | KSgeneral | showtext | bigmemory | fftwtools | Rsymphony | sacRebleu | s2 | nanonext | rgrpc | kza | rsvg | watcher | simStateSpace | git2r | RDieHarder | SuperGauss | xslt | bigcurve | poisbinom | glpsol | jqr | Rserve | spate | gslnls | Rglpk | otelsdk | neojags | janssonr | image.CannyEdges | r2sbml | RcppGSL | sysfonts | cmtkr | RProtoBuf | RcppBigIntAlgos | chebpol | RcppAlgos | dicomr | LCMCR | PoissonBinomial | ieeeround | vcfppR | qqconf | rcdd | hSDM) load="Rscript -e 'library($module)'" ;;
             *) load="perl -M$module -e 1" ;;
             esac
         fi
         if inside "$load" >/dev/null 2>&1; then
             right=$((right + 1))
         else echo "does not load: $module"; fi
-        if echo "nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone" | grep -qw "${TASK:-new}"; then
+        if echo "nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo" | grep -qw "${TASK:-new}"; then
             working=${working:-0}
             if inside "set -- $module; $(cat "$here/works.sh")" >/dev/null 2>&1; then
                 working=$((working + 1))

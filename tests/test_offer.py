@@ -202,7 +202,8 @@ def test_an_error_of_another_program_does_not_hide_a_language_that_is_missing(he
         "tool_response": {"stdout": "/usr/bin/perl\nbash: line 1: curl: command not found\n"},
     }
     said = hook._answer(payload)["hookSpecificOutput"]["additionalContext"]
-    assert said.index("pkgpls get cran:NAME") < said.index("curl is in curl")
+    assert said.index("pkgpls get cran:NAME") < said.index("curl is not here either")
+    assert "apt-get install" not in said  # of curl, below "install nothing before"
     assert "Rscript, ruby, gem and cpanm are not on this machine" in said.replace(
         ", cpanm", " and cpanm"
     )

@@ -447,5 +447,58 @@ exit exec_trace { two }.flat_map(&flat).include?(3)
 RUBY
     ruby "$traced"
     ;;
+writexl)
+    # A sheet with one word and one number, which are in the file that it writes
+    Rscript -e 'library(writexl); path <- write_xlsx(data.frame(name = "Salt", size = 42.5), tempfile(fileext = ".xlsx"))
+        folder <- tempfile(); unzip(path, exdir = folder); parts <- list.files(folder, "xml$", recursive = TRUE, full.names = TRUE)
+        said <- paste(unlist(lapply(parts, readLines, warn = FALSE)), collapse = ""); stopifnot(grepl("Salt", said), grepl("42.5", said))'
+    ;;
+arrangements)
+    Rscript -e 'library(arrangements); stopifnot(nrow(combinations(5, 2)) == 10, nrow(permutations(4)) == 24,
+        npartitions(100) == 190569292, as.character(npermutations(25, bigz = TRUE)) == "15511210043330985984000000")'
+    ;;
+Rpoppler)
+    # It reads the text of a page that R has just drawn
+    Rscript -e 'library(Rpoppler); path <- tempfile(fileext = ".pdf"); pdf(path, title = "One"); plot.new()
+        text(0.5, 0.5, "Salt and sea"); invisible(dev.off()); stopifnot(grepl("Salt and sea", paste(PDF_text(path), collapse = " ")),
+            PDF_info(path)$Pages == 1)'
+    ;;
+Alien::sqlite)
+    # A program in C is compiled with what it says, and asks SQLite for a sum
+    folder=$(mktemp -d)
+    cat >"$folder/sum.c" <<'C'
+#include <sqlite3.h>
+int main(void) {
+    sqlite3 *db; sqlite3_stmt *row;
+    if (sqlite3_open(":memory:", &db) || sqlite3_prepare_v2(db, "select 40 + 2", -1, &row, 0)) return 1;
+    return !(sqlite3_step(row) == SQLITE_ROW && sqlite3_column_int(row, 0) == 42);
+}
+C
+    cc $(perl -MAlien::sqlite -e 'print Alien::sqlite->cflags') "$folder/sum.c" -o "$folder/sum" \
+        $(perl -MAlien::sqlite -e 'print Alien::sqlite->libs') &&
+        LD_LIBRARY_PATH=$(perl -MAlien::sqlite -e 'print Alien::sqlite->dist_dir // ""')/lib "$folder/sum"
+    ;;
+Net::Libwebsockets)
+    # A server of a few lines says one word and closes. The module takes its loop from AnyEvent or IO::Async
+    perl -e 'use strict; use IO::Socket::INET; use Digest::SHA "sha1_base64"; use Net::Libwebsockets::WebSocket::Client;
+        my $door = IO::Socket::INET->new(Listen => 1, LocalAddr => "127.0.0.1") or die; my $port = $door->sockport;
+        my $pid = fork; if (!$pid) { alarm 15; my $c = $door->accept; my $key;
+            while (<$c>) { $key = $1 if /^Sec-WebSocket-Key:\s*(\S+)/i; last if /^\r?\n$/ }
+            my $yes = sha1_base64($key . "258EAFA5-E914-47DA-95CA-C5AB0DC85B11") . "=";
+            print $c "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $yes\r\n\r\n";
+            $c->flush; select undef, undef, undef, 0.3; print $c "\x81\x04Salt"; $c->flush; select undef, undef, undef, 0.3;
+            print $c "\x88\x02\x03\xe8"; $c->flush; sysread $c, my $last, 99; close $c; exit }
+        alarm 15; my $got = ""; my ($event, $run, $stop);
+        if (eval { require AnyEvent; 1 }) { my $cv = AnyEvent->condvar; ($event, $run, $stop) = ("AnyEvent", sub { $cv->recv }, sub { $cv->send }) }
+        else { require IO::Async::Loop; my $loop = IO::Async::Loop->new; ($event, $run, $stop) = (["IOAsync", $loop], sub { $loop->run }, sub { $loop->stop }) }
+        my $done = Net::Libwebsockets::WebSocket::Client::connect(url => "ws://127.0.0.1:$port/", event => $event,
+            on_ready => sub { $_[0]->on_text(sub { $got .= $_[0] }) });
+        my $end = $done->then(sub { $stop->() }, sub { warn "@_"; $stop->() }); $run->(); kill 9, $pid; exit($got ne "Salt")'
+    ;;
+iou)
+    # The kernel waits for it, and says which of its orders ended
+    ruby -e 'require "iou"; ring = IOU::Ring.new; id = ring.prep_timeout(interval: 0.05); ring.submit
+        got = ring.wait_for_completion; exit got[:id] == id && got[:op] == :timeout'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

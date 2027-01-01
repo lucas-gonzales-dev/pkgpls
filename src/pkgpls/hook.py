@@ -362,12 +362,20 @@ def _answer(payload: Mapping[str, Any]) -> dict[str, Any] | None:
         if offer := early([*names, *quiet]):
             others = [name for name in names if not is_language(name)]
             languages = [name for name in [*names, *quiet] if is_language(name)]
-            parts[0] = _context(others, command, more) if others else _packages_of(languages)
+            if others and _ONLY_TO_LOOK.issuperset(others):
+                # Below "install nothing before" came how to install curl, in the two rounds of
+                # sets 20 and 21 in which gpt-6.3-astra did all by hand
+                parts[0] = f"{_list(others)} {_is(others)} not here either. `get` does without."
+            else:
+                parts[0] = _context(others, command, more) if others else _packages_of(languages)
             parts = [f"{_list(languages)} {_is(languages)} not on this machine. {offer}", *parts]
     context = _cut("\n".join([*filter(None, parts), *(item.advice for item in wrong)]))
     if not context:  # another error in the same output is no reason to say nothing of these
         return _of_the_silent(event, command, output)
     return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": context}}
+
+
+_ONLY_TO_LOOK = frozenset({"bin:curl", "bin:wget", "bin:file"})
 
 
 def _packages_of(names: Sequence[str]) -> str:
