@@ -90,6 +90,7 @@ def test_get_is_not_offered_for_what_it_could_not_bring(here, tmp_path, monkeypa
 
 def test_get_is_told_where_a_language_is_looked_for(here, monkeypatch):
     said = offer.early(["bin:Rscript", "bin:ruby"])
+    assert offer.MEASURED in said
     assert (
         "`pkgpls get cran:NAME" in said and "where Posit has" in said and "add --no-posit" in said
     )

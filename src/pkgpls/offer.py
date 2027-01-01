@@ -107,10 +107,16 @@ def early(names: Sequence[str]) -> str:
         "If it is to install projects of CRAN, CPAN or RubyGems, install nothing before: one"
         " `pkgpls get cran:NAME cpan:NAME gem:NAME`, with all of them, does"
         " it all. It brings the language, installs what they want, builds them side by side, and"
-        f" loads and tests each one. {_SOURCES} {_POSIT}"
+        f" loads and tests each one. {MEASURED} {_SOURCES} {_POSIT}"
     )
 
 
+# In set 20 gpt-6.3-astra read what `get` does, did all by hand, and spent twice what it had spent
+# with it. Only what docs/benchmark.md has, and the worst of it too: sets 19 and 20, in the sums
+MEASURED = (
+    "In the last two sets measured, twelve projects and four models, each against itself without"
+    " pkgpls, the cost in tokens was 34% to 88% lower, and all worked in every run that had it."
+)
 # Sonnet 5.6 looked at the command, saw that it can use Posit, which its user had not named, and
 # built all by hand. Who is offered a command that nobody asked for must know where it takes things
 _POSIT = (
