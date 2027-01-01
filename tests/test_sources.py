@@ -73,6 +73,17 @@ end
     assert "pc:groonga" in names and "pc:other" not in names and "pc:package_name" not in names
 
 
+def test_a_module_of_perl_that_asks_pkg_config_says_what_for():
+    build = """$build->use_pkgconfig( "libasyncns",
+   atleast_version => "0.6",
+   alien           => "Alien::Libasyncns", # yes, capitalised differently
+);
+my %more = ExtUtils::PkgConfig->find('fuse3');
+"""  # the first as in the Build.PL of Net::LibAsyncNS 0.05
+    names = sources.names_of_source(_tar({"Net-LibAsyncNS-0.05/Build.PL": build}))
+    assert {"pc:libasyncns", "pc:fuse3"} <= set(names) and "pc:Alien" not in names
+
+
 @pytest.mark.parametrize("data", [b"", b"PK\x03\x04 broken", b"not an archive", _tar(FILES)[:90]])
 def test_what_cannot_be_read_says_nothing(data):
     assert sources.names_of_source(data) == []
