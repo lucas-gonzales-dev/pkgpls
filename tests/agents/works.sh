@@ -306,5 +306,41 @@ END
     echo "$said"
     echo "$said" | grep -Eq 'q=(0*10|.*00001010)$'
     ;;
+RcppAlgos)
+    # Ways to take 5 of 50, more of them than a double counts, and the primes below 100
+    Rscript -e 'library(RcppAlgos); stopifnot(comboCount(50, 5) == 2118760, length(primeSieve(100)) == 25)
+        stopifnot(as.character(comboCount(100, 50)) == "100891344545564193334812497256", nrow(comboGeneral(6, 3)) == 20)'
+    ;;
+dicomr)
+    # An image written deflated and read back, and one in JPEG that comes with it
+    Rscript -e 'library(dicomr); image <- matrix(0:4095, 64, 64); file <- tempfile()
+        write_dicom(dcm_set_pixel_data(dicom_dataset(Modality = "OT"), image), file, "1.2.840.10008.1.2.1.99")
+        stopifnot(all(as.vector(dcm_pixel_array(read_dicom(file))) == as.vector(image)))
+        echo <- read_dicom(system.file("extdata", "echo_synthetic.dcm", package = "dicomr"))
+        print(dcm_transfer_syntax(echo)); stopifnot(length(unique(as.vector(dcm_pixel_array(echo)))) > 10)'
+    ;;
+LCMCR)
+    # Its own example, shorter: how many were killed in Kosovo, of the 4,400 that are in some list
+    Rscript -e 'library(LCMCR); data(kosovo_aggregate)
+        one <- lcmCR(captures = kosovo_aggregate, K = 10, seed = 7, buffer_size = 1000, thinning = 10, verbose = FALSE)
+        n <- lcmCR_PostSampl(one, burnin = 1000, samples = 100, thinning = 10, output = FALSE)
+        print(quantile(n)); stopifnot(length(n) == 100, median(n) > 4400, median(n) < 40000)'
+    ;;
+X11::Xlib)
+    # What needs no screen: the names and the characters of keys
+    perl -MX11::Xlib=:all -e 'exit !(XStringToKeysym("Return") == 0xFF0D && XKeysymToString(0x61) eq "a"
+        && codepoint_to_keysym(0xE7) == 0xE7 && keysym_to_codepoint(0x1000416) == 0x416)'
+    ;;
+Conf::Libconfig)
+    perl -MConf::Libconfig -e 'my $conf = Conf::Libconfig->new;
+        $conf->read_string(q(app: { name = "ada"; ports = [80, 443]; };)) or die;
+        exit !($conf->value("app.name") eq "ada" && "@{$conf->fetch_array(q(app.ports))}" eq "80 443")'
+    ;;
+scout_apm)
+    # What it compiles: the count of the objects made, and the memory in use. The rest wants Rails and the account of its service
+    ruby -e 'require "scout_apm"; count = ScoutApm::Instruments::Allocations
+        before = count.count; 1000.times { Object.new }; counted = count.count - before
+        exit counted >= 1000 && Process.rusage.maxrss > 0'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

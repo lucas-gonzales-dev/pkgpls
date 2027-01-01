@@ -726,6 +726,11 @@ The result, on 2026-12-31, two rounds, seconds until the agent said that it had 
 - `get` took 92 to 108 s in the seven runs that used it, half of them or more for the package manager (demand 127).
 - HDLRuby cost most of what came after `get`: the report pointed to its README.html, and the examples are in its README.md (demand 128).
 
+**Set 18, projects never tried** (RcppAlgos, dicomr, LCMCR, X11::Xlib, Conf::Libconfig, scout_apm), drawn with seed 18 from the same lists and frozen on 2026-12-31, before
+pkgpls was tried with any of them, after what set 17 taught. The draw gave none of R that Debian 13 has compiled, so there are three that it has not. The same Debian 13, the
+same kind of request and the same goal: for the sum of two rounds with one version, as many projects that work, and 60% less time for Claude Haiku 5.5, Claude Sonnet 5.6 and
+gpt-6-luna; and for gpt-6.3-astra, less time than alone. X11::Xlib is checked without a screen, and scout_apm only in what it compiles, for the rest wants Rails and the account of its service.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

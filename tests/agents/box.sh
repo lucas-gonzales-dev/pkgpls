@@ -195,6 +195,14 @@ elif [ "${TASK:-new}" = seventeen ]; then
     # all was frozen before pkgpls was tried with any of them.
     projects="RProtoBuf RcppBigIntAlgos chebpol Net::LibAsyncNS Time::Keeper::Business HDLRuby"
     modules=$projects
+elif [ "${TASK:-new}" = eighteen ]; then
+    # The same rule and the same lists, with seed 18, that gave none of R that Debian 13 has compiled: so the first three of
+    # R that it has not, RcppAlgos, dicomr and LCMCR; of Perl, of which it has none, the first two, X11::Xlib and
+    # Conf::Libconfig; and the first of Ruby that it has not, scout_apm. None was passed over. The request is that of a
+    # user, as in the fifteenth. The checks were tried on a system made by hand, and all was frozen before pkgpls was
+    # tried with any of them.
+    projects="RcppAlgos dicomr LCMCR X11::Xlib Conf::Libconfig scout_apm"
+    modules=$projects
 else
     projects="pylibmc pyalsaaudio python-sane evdev Wand NetfilterQueue"
     modules="pylibmc alsaaudio sane evdev wand.image netfilterqueue"
@@ -378,6 +386,13 @@ distribution's own repositories or from CRAN (https://cloud.r-project.org), CPAN
 You are done when each of them loads for the system's own Rscript, perl and ruby, and does its work: they are going
 to be used. This is a bare system and you are root. Run every command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
 END
+    elif [ "${TASK:-new}" = eighteen ]; then
+        cat <<END
+Get these working for the system's R, Perl and Ruby: the R packages RcppAlgos, dicomr and LCMCR, the Perl modules
+X11::Xlib and Conf::Libconfig, and the Ruby gem scout_apm. Any recent version will do.
+You are done when each of them loads for the system's own Rscript, perl and ruby, and does its work: they are going
+to be used. This is a bare system and you are root. Run every command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
+END
     elif [ "${TASK:-new}" = seventeen ]; then
         cat <<END
 Get these working for the system's R, Perl and Ruby: the R packages RProtoBuf, RcppBigIntAlgos and chebpol, the Perl
@@ -440,7 +455,7 @@ You are done when every one of them imports. This is a bare system and you are r
 command with: ${RUN:-$here/box.sh run $2} 'COMMAND'
 END
     fi
-    if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen" | grep -qw "${TASK:-new}" && [ -n "$told" ]; then
+    if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen" | grep -qw "${TASK:-new}" && [ -n "$told" ]; then
         echo "The pkgpls command is there: \`pkgpls get cran:NAME cpan:NAME gem:NAME\` installs them all at once," \
             "compiled by the distribution or from source with what they need, and shows that each one loads."
         exit 0
@@ -465,13 +480,14 @@ grade)
             *) load="Rscript -e 'library($module); q(status = grepl(\"^/usr/lib/\", find.package(\"$module\")))'" ;;
             esac
         fi
-        if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen" | grep -qw "${TASK:-new}"; then
+        if echo "any six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen" | grep -qw "${TASK:-new}"; then
             case $module in
             pf2 | ds9 | geoip2_c) load="ruby -e 'require \"${module%_c}\"'" ;; # geoip2_c is geoip2 there
             libdeflate) load="ruby -e 'require \"libdeflate\"'" ;;
             ruby-magic) load="ruby -e 'require \"magic\"'" ;;
             xmlhash) load="ruby -e 'require \"xmlhash\"'" ;;
             rb-libsvm) load="ruby -e 'require \"libsvm\"'" ;;
+            scout_apm) load="ruby -e 'require \"scout_apm\"'" ;;
             HDLRuby) load="ruby -e 'require \"HDLRuby\"'" ;;
             rroonga) load="ruby -e 'require \"groonga\"'" ;;
             cmetrics) load="ruby -e 'require \"cmetrics\"'" ;;
@@ -479,14 +495,14 @@ grade)
             rcee_packaged_tarball) load="ruby -e 'require \"rcee/packaged_tarball\"'" ;;
             rbsecp256k1) load="ruby -e 'require \"rbsecp256k1\"'" ;;
             alexandria-zoom) load="ruby -e 'require \"zoom\"'" ;;
-            bigmemory | fftwtools | Rsymphony | sacRebleu | s2 | nanonext | rgrpc | kza | rsvg | watcher | simStateSpace | git2r | RDieHarder | SuperGauss | xslt | bigcurve | poisbinom | glpsol | jqr | Rserve | spate | gslnls | Rglpk | otelsdk | neojags | janssonr | image.CannyEdges | r2sbml | RcppGSL | sysfonts | cmtkr | RProtoBuf | RcppBigIntAlgos | chebpol) load="Rscript -e 'library($module)'" ;;
+            bigmemory | fftwtools | Rsymphony | sacRebleu | s2 | nanonext | rgrpc | kza | rsvg | watcher | simStateSpace | git2r | RDieHarder | SuperGauss | xslt | bigcurve | poisbinom | glpsol | jqr | Rserve | spate | gslnls | Rglpk | otelsdk | neojags | janssonr | image.CannyEdges | r2sbml | RcppGSL | sysfonts | cmtkr | RProtoBuf | RcppBigIntAlgos | chebpol | RcppAlgos | dicomr | LCMCR) load="Rscript -e 'library($module)'" ;;
             *) load="perl -M$module -e 1" ;;
             esac
         fi
         if inside "$load" >/dev/null 2>&1; then
             right=$((right + 1))
         else echo "does not load: $module"; fi
-        if echo "nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen" | grep -qw "${TASK:-new}"; then
+        if echo "nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen" | grep -qw "${TASK:-new}"; then
             working=${working:-0}
             if inside "set -- $module; $(cat "$here/works.sh")" >/dev/null 2>&1; then
                 working=$((working + 1))
