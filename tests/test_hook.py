@@ -27,7 +27,7 @@ def fake_system(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(distro, "DATA", data)
     monkeypatch.setattr(hook, "host_distro_id", lambda: "ubuntu:24.04")
     monkeypatch.setattr(hook, "is_root", lambda: False)
-    monkeypatch.setattr(hook, "installing", lambda: "")
+    monkeypatch.setattr(hook, "installing", lambda **_: "")
     monkeypatch.setattr(hook, "is_installed", lambda name: False)
     monkeypatch.setattr(hook, "only_read", lambda command, output, failed: False)
     checked = []
@@ -664,7 +664,7 @@ def test_the_answer_says_that_it_is_checked_and_may_not_be_all(capsys):
 
 
 def test_what_is_being_installed_is_waited_for(monkeypatch, capsys):
-    monkeypatch.setattr(hook, "installing", lambda: "apt-get")
+    monkeypatch.setattr(hook, "installing", lambda **_: "apt-get")
     context = call(failure(FUSE_ERROR), capsys)[1]["hookSpecificOutput"]["additionalContext"]
     assert "libfuse.so.2" in context and "Wait until it ends" in context
     assert "install -y" not in context
@@ -681,6 +681,22 @@ def test_a_package_manager_at_work_is_seen_and_not_that_of_a_container(tmp_path)
     assert INSTALLING(tmp_path) == ""
     (tmp_path / "13/cgroup").write_text("0::/user.slice\n")
     assert INSTALLING(tmp_path) == "apt-get"
+
+
+def test_apt_get_update_is_no_install(tmp_path):
+    # gpt-6.3-astra ended its first look with it, and was then told nothing of `get`
+    (tmp_path / "13").mkdir()
+    (tmp_path / "13/comm").write_text("apt-get\n")
+    (tmp_path / "13/cgroup").write_text("0::/user.slice\n")
+    for words, seen in (
+        ("-qq update", ""),
+        ("-o A=b update", ""),
+        ("-y install r-base", "apt-get"),
+    ):
+        line = "\0".join(["apt-get", *words.split(), ""])
+        (tmp_path / "13/cmdline").write_text(line)
+        assert INSTALLING(tmp_path, lists=False) == seen
+        assert INSTALLING(tmp_path) == "apt-get"
 
 
 # Of the run of gpt-6-luna in set 13: with any of the last three lines left out it was read rightly

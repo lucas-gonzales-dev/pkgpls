@@ -906,6 +906,33 @@ time. A round in which a run ends without saying its cost is left out of the cos
 Seen while the checks were written, with all six built by hand, and nothing in pkgpls was changed for it: taglib-simple does not build with the rice 4.12 that `gem` takes for it, and
 builds with the 4.3.3 of its own time.
 
+**Stopped on 2027-01-01 after the first of its two rounds, so its goal is neither met nor lost, and no total is made of it.** In it all six worked in the eight runs. We stopped it, after having seen
+these numbers, for it was measuring something that no user of Codex has (below). gpt-6.3-astra was losing:
+
+| Model, first round only | Cost without pkgpls | With it | Cost | Seconds without | With it |
+|---|---|---|---|---|---|
+| Claude Haiku 5.5 | $0.035 | $0.027 | -22% | 558 | 362 |
+| Claude Sonnet 5.6 | $0.430 | $0.201 | -53% | 673 | 202 |
+| gpt-6-luna | $0.038 | $0.020 | -48% | 732 | 425 |
+| gpt-6.3-astra | $0.507 | $0.629 | +24% | 172 | 301 |
+
+- gpt-6.3-astra read the new offer, with what `get` had saved it, and did all by hand. To change the text did not help.
+- `get` brought five of the six. taglib-simple stayed unbuilt, for the reason above (demand 149).
+- The second round had begun, with gpt-6-luna without pkgpls. That run was lost when we paused the set, and nothing of it was read.
+
+**Why gpt-6.3-astra did not use `get`.** Until here the GPT models had the command and a hook whose words were printed at the end of what their command printed. The Claude models had the
+plugin. OpenAI's models are trained to give what a tool prints the least authority, and Codex hands what the hook of a plugin says to the model as a message of the developer. So the numbers of the GPT models up to
+set 26 are of pkgpls without its plugin for Codex. Then, with the six of set 25, which were known by now, and gpt-6.3-astra alone, so this is how the cause was found and not a result:
+
+| Four rounds each | Used `get` | Cost of each | Mean |
+|---|---|---|---|
+| Without pkgpls, set 25, two rounds | | $0.433, $0.390 | $0.411 |
+| The plugin for Codex, as it was | 2 of 4 | $0.329, $0.162, $0.374, $0.133 | $0.250 |
+| The same, corrected | 4 of 4 | $0.128, $0.121, $0.114, $0.115 | $0.120 |
+
+- In the two rounds that did not use it, the hook had said nothing: the model ended its first look with `apt-get update`, and the hook took that for an install at work (demand 147).
+- Corrected is two things: that, and an answer to the request itself, before the first command, with the names in it (demand 148). They were tried together, so what each one gives is not known.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

@@ -632,6 +632,8 @@ The hooks are the part that matters: in our runs the GPT models used the MCP ser
 did not call it on their own. One names the package in the output of the command that failed, the other
 stops an install of a name that does not exist before it runs. They need the `pkgpls` program
 (`pipx install pkgpls`), and Codex asks you to review new hooks before they run: type `/hooks`.
+A third one reads your request, here and nowhere else: when it asks to install packages of R, Perl or Ruby by
+name, the agent is told of the `pkgpls get` that does it before it starts by hand.
 
 What it costs: the instructions and the five tools are some 5,600 characters, about 1,400 tokens in each
 conversation. An agent that loads the tools only when it needs them pays some 300 at the start.

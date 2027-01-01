@@ -83,7 +83,8 @@ def test_codex_gets_the_same_hooks_and_server_as_claude_code():
     codex = json.loads((ROOT / ".codex-plugin/plugin.json").read_text())
     hooks = json.loads((ROOT / codex["hooks"]).read_text())["hooks"]
     assert codex["mcpServers"] == claude["mcpServers"]
-    assert set(hooks) == {"PreToolUse", "PostToolUse"}  # Codex has no event only for failures
+    # Codex has no event only for failures
+    assert set(hooks) == {"UserPromptSubmit", "PreToolUse", "PostToolUse"}
     for event, [entry] in hooks.items():
-        assert entry["matcher"] == "^Bash$"
+        assert entry.get("matcher") == (None if event == "UserPromptSubmit" else "^Bash$")
         assert entry["hooks"] == claude["hooks"][event][0]["hooks"]

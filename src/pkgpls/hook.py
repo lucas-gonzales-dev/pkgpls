@@ -310,9 +310,15 @@ _LINE_OF_GET = re.compile(r"^(?:(?:cran|cpan|gem|pypi):\S+ | {2}\| ).*\n?", re.M
 
 
 def _answer(payload: Mapping[str, Any]) -> dict[str, Any] | None:
+    event = str(payload.get("hook_event_name") or "PostToolUse")
+    if event == "UserPromptSubmit":
+        from .asked import answer as of_the_request
+
+        said = of_the_request(str(payload.get("prompt") or ""))
+        told = {"hookEventName": event, "additionalContext": said}
+        return {"hookSpecificOutput": told} if said else None
     if payload.get("tool_name") not in SHELLS or payload.get("is_interrupt"):
         return None
-    event = str(payload.get("hook_event_name") or "PostToolUse")
     if event == "PreToolUse":
         if ELSEWHERE.search(_command(payload)):
             return None
@@ -392,7 +398,7 @@ def _of_the_silent(event: str, command: str, output: str) -> dict[str, Any] | No
 
     names = [] if ELSEWHERE.search(command) else silent(command, output)
     names = [name for name in names if not is_installed(name[4:])]
-    if not names or not (offer := early(names)) or installing():
+    if not names or not (offer := early(names)) or installing(lists=False):
         return None
     said = f"pkgpls: {_list(names)} {_is(names)} not on this machine. {offer}"
     return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": said}}
@@ -402,13 +408,24 @@ _MANAGERS = {"apt-get", "apt", "dpkg", "dnf", "dnf5", "yum", "zypper", "pacman",
 _IN_A_CONTAINER = re.compile(r"docker|containerd|libpod|kubepods|lxc")
 
 
-def installing(processes: Path = Path("/proc")) -> str:
+def _gets_lists(process: Path) -> bool:
+    """It gets the lists of packages, and installs nothing. gpt-6.3-astra ended its first look with
+    `apt-get update`, in 2 rounds of 4: that was taken for an install, and it was told nothing."""
+    words = (process / "cmdline").read_bytes().decode(errors="replace").split("\0")[1:]
+    return next((word for word in words if word.isalpha()), "") in _READS
+
+
+_READS = {"update", "makecache", "refresh", "ref", "search", "show", "list", "info", "policy"}
+
+
+def installing(processes: Path = Path("/proc"), lists: bool = True) -> str:
     """The package manager that is at work now, or nothing. An agent looked for Rscript while its
-    own apt-get still ran beside it, and was told to install what was being installed."""
+    own apt-get still ran beside it, and was told to install what was being installed. With `lists`
+    false, one that only gets or reads the lists of packages does not count."""
     for name in processes.glob("[0-9]*/comm"):
         with contextlib.suppress(OSError):
             program = name.read_text().strip()
-            if program in _MANAGERS:
+            if program in _MANAGERS and (lists or not _gets_lists(name.parent)):
                 group = (name.parent / "cgroup").read_text()
                 if not _IN_A_CONTAINER.search(group):
                     return program

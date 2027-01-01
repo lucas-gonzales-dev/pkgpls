@@ -194,3 +194,7 @@ def instead(command: str, distro: Distro) -> str:
         " cran:NAME, cpan:NAME or gem:NAME: together they take little more than the slowest one."
         " The same command sent again is not stopped."
     )
+
+
+def can_offer() -> bool:
+    return not at_work() and _can_run()

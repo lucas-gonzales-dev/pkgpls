@@ -2,8 +2,9 @@
 # Real builds by an agent in a bare Linux, with and without the pkgpls command in it, see box.sh.
 # MODES="without hook" compares with the hook alone, of which the agent is not told, see hooked.sh.
 # With "installed" the pkgpls command is there too, and only the hook tells the agent of it.
-# "plugin" is that with the plugin of this repository in Claude Code, for claude-* only: what the hook says
-# comes from Claude Code, as it does for a user, and not printed with the output of a command. See bridge.py.
+# "plugin" is that with the plugin of this repository, in Claude Code for claude-* and in Codex for gpt-*: what
+# the hook says comes from the agent's own program, as it does for a user, and not printed with the output of a
+# command. Codex gives that to the model as a message of the developer, above what a tool printed. See bridge.py.
 #   BOXES=DIR IMAGES=DIR TASK=three tests/agents/run-builds.sh OUT debian-13 MODEL...
 # A model is claude-*, gpt-* or gemini-*. One at a time: a build takes the machine's memory. Every run has a
 # fresh copy of the same box, and the agent reaches it only by ./box, from its own sandbox.
@@ -40,7 +41,7 @@ one() {
     prompt=$([ "$mode" != plugin ] || export QUIET=1; RUN=./box bash "$here/box.sh" prompt "$box")
     with=$PATH plugin=
     if [ "$mode" = plugin ]; then
-        case $model in claude-*) ;; *) echo "no plugin for $model here" >&2 && exit 2 ;; esac
+        case $model in claude-* | gpt-*) ;; *) echo "no plugin for $model here" >&2 && exit 2 ;; esac
         with=$dir/bin:$PATH plugin=$here/../..
         mkdir -p "$dir/bin"
         printf '#!/bin/sh\nexec python3 -I "%s"\n' "$here/bridge.py" >"$dir/bin/pkgpls-hook"
@@ -56,7 +57,7 @@ one() {
     done
     # shellcheck disable=SC2046
     set -- $(others) "$(date +%s)"
-    start=$(date +%s)
+    before=$* start=$(date +%s)
     # -k: codex did not end when it was told to, and went on for 18 minutes more, with its compilers
     case $model in
     claude-*)
@@ -69,8 +70,12 @@ one() {
         events=claude_events.py
         ;;
     gpt-*)
-        timeout -k 20 "${LIMIT:-1500}" codex exec --ignore-user-config --ephemeral --skip-git-repo-check \
-            --json -s workspace-write -m "$model" -C "$dir/work" -o "$dir/answer.txt" "$prompt" \
+        # The hooks of the plugin's own file. They are ours, so the option stands for the review that Codex asks
+        # a person for
+        set -- --ignore-user-config --ephemeral --skip-git-repo-check --json -s workspace-write
+        [ -z "$plugin" ] || set -- "$@" --dangerously-bypass-hook-trust -c "hooks=$(python3 -I "$here/codex_hooks.py" "$plugin")"
+        PATH=$with PKGPLS_DESK="$dir/work/.box" timeout -k 20 "${LIMIT:-1500}" codex exec "$@" \
+            -m "$model" -C "$dir/work" -o "$dir/answer.txt" "$prompt" \
             >"$dir/events.jsonl" 2>"$dir/err" </dev/null
         events=codex_events.py
         ;;
@@ -85,7 +90,8 @@ one() {
         ;;
     esac
     seconds=$(($(date +%s) - start))
-    echo "other programs of the machine took $(taken "$@")% of a processor" >"$dir/others"
+    # shellcheck disable=SC2086 # three numbers
+    echo "other programs of the machine took $(taken $before)% of a processor" >"$dir/others"
     touch "$dir/work/.box/stop" && wait
     # shellcheck disable=SC2086 # the script and its option
     (cd "$here" && python3 -I $events "$dir/events.jsonl") >"$dir/use"

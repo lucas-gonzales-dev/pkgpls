@@ -19,6 +19,9 @@ or a malicious package name into the shipped maps or the printed commands.
 - The MCP server reads requests on stdin and answers on stdout. It opens no network port.
 - The Claude Code hook reads the result of each shell command on stdin. It prints nothing unless
   the output is an error about something missing, and it never fails the command or the turn.
+- The hook of the Claude Code and Codex plugins also reads each request that you send, on this machine, to see
+  if it asks to install packages of R, Perl or Ruby by name. It then tells the agent of `pkgpls get` with
+  those names. Otherwise it says nothing. It keeps nothing of the request and sends it nowhere.
 
 ## Threats and what stops them
 

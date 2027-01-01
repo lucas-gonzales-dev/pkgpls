@@ -109,9 +109,9 @@ def test_who_looks_at_a_package_manager_is_told_once_to_wait(here, monkeypatch, 
         return said["hookSpecificOutput"]["permissionDecisionReason"] if said else ""
 
     look = "sleep 60; pgrep -a apt-get | head -3; tail -5 /tmp/apt.log"
-    monkeypatch.setattr(hook, "installing", lambda: "")
+    monkeypatch.setattr(hook, "installing", lambda **_: "")
     assert ask(look) == ""
-    monkeypatch.setattr(hook, "installing", lambda: "apt-get")
+    monkeypatch.setattr(hook, "installing", lambda **_: "apt-get")
     assert ask("ls /tmp") == ask("pgrep nginx") == ""
     assert "`pkgpls wait`" in ask(look)
     assert ask(look) == ""
@@ -151,7 +151,7 @@ def test_a_language_with_headers_is_told_of_get_when_it_is_stopped_for_another_r
 
 def test_wait_ends_with_the_package_manager(monkeypatch, capsys):
     left = ["apt-get", "apt-get", ""]
-    monkeypatch.setattr(hook, "installing", lambda: left.pop(0))
+    monkeypatch.setattr(hook, "installing", lambda **_: left.pop(0))
     monkeypatch.setattr(turns, "at_work", lambda: None)
     monkeypatch.setattr(turns, "LOOK", 0)
     assert cli.main(["wait"]) == 0
@@ -166,7 +166,7 @@ def test_a_language_that_is_looked_for_in_silence_is_seen(here):
 
 
 def test_the_hook_tells_of_get_after_a_silent_look(here, monkeypatch, capsys):
-    monkeypatch.setattr(hook, "installing", lambda: "")
+    monkeypatch.setattr(hook, "installing", lambda **_: "")
     monkeypatch.setattr(hook, "is_installed", lambda name: False)
 
     def after(command, output):
@@ -191,7 +191,7 @@ def test_the_hook_tells_of_get_after_a_silent_look(here, monkeypatch, capsys):
 
 def test_an_error_of_another_program_does_not_hide_a_language_that_is_missing(here, monkeypatch):
     # The first command of gpt-6.3-astra in set 16
-    monkeypatch.setattr(hook, "installing", lambda: "")
+    monkeypatch.setattr(hook, "installing", lambda **_: "")
     monkeypatch.setattr(hook, "is_installed", lambda name: False)
     monkeypatch.setattr(hook, "host_distro_id", lambda: "debian:13")
     payload = {
@@ -210,7 +210,7 @@ def test_an_error_of_another_program_does_not_hide_a_language_that_is_missing(he
 
 
 def test_the_offer_of_get_does_not_come_with_how_to_install_the_language(here, monkeypatch):
-    monkeypatch.setattr(hook, "installing", lambda: "")
+    monkeypatch.setattr(hook, "installing", lambda **_: "")
     monkeypatch.setattr(hook, "is_installed", lambda name: False)
     monkeypatch.setattr(hook, "host_distro_id", lambda: "debian:13")
 

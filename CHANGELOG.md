@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+The plugins of Claude Code and Codex answer the request itself: "install the R packages sf and terra" gives the agent
+the `pkgpls get` with those names before its first command. Codex asks you to review the new hook: type `/hooks`.
+After an agent's first look that ends with `apt-get update`, the hook now tells of `get`; it took that for an install.
+
 `pkgpls get cran:RCurl cpan:DBD::Pg gem:pg pypi:lxml` installs packages of four languages in one command. It
 takes what the distribution has compiled, builds the rest from source, loads each one and says so. The six
 projects of the benchmark's fourth set take 51 s this way and about four minutes from source, with no agent.
