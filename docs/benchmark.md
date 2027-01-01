@@ -790,6 +790,13 @@ The result, on 2027-01-01, two rounds, seconds until the agent said that it had 
 - gpt-6.3-astra did not use `get` in the second round, and did all by hand for $0.645. With it, it had spent $0.302.
 - git_miner 0.2.4 uses Logger of Ruby and does not load it, and runs git, which a bare system has not. The report of `get` said neither. Most of what Sonnet and Haiku did after `get` was to find that out, and to repair the gem (demand 138).
 
+**Set 21, projects never tried** (RNetCDF, KSgeneral, showtext, EAV::XS, Linux::NFTables, exec_trace), drawn with seed 21 from the same lists and frozen on
+2027-01-01, before pkgpls was tried with any of them, after what set 20 taught. Four were passed over: Font::Metrics, which pkgpls had built in set 20, for a module there wants
+it; and GStreamer::GConf, Gnome2::VFS and kernaux, for Debian 13 does not have the libraries that they want. The same Debian 13, the same kind of request and the same goal: for the
+sum of two rounds with one version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower
+cost; and for each, at most 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. Linux::NFTables is checked only
+in what it reads of a command, for it may not change the rules of the kernel from there.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

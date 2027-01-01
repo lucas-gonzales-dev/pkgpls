@@ -407,5 +407,45 @@ git_miner)
     ruby -e 'require "git_miner"; got = GitMiner::Engine::CExtensionEngine.allocate.sha1("abc")
         exit got == "a9993e364706816aba3e25717850c26c9cd0d89d"'
     ;;
+RNetCDF)
+    # A file with one variable and its unit, written and read again
+    Rscript -e 'library(RNetCDF); path <- tempfile(); nc <- create.nc(path); dim.def.nc(nc, "x", 3)
+        var.def.nc(nc, "depth", "NC_DOUBLE", "x"); att.put.nc(nc, "depth", "units", "NC_CHAR", "m")
+        var.put.nc(nc, "depth", c(1.5, 2.5, 4)); close.nc(nc); nc <- open.nc(path)
+        stopifnot(all(var.get.nc(nc, "depth") == c(1.5, 2.5, 4)), att.get.nc(nc, "depth", "units") == "m")'
+    ;;
+KSgeneral)
+    # With one draw the distance is the larger of u and 1 - u, so it passes 0.7 with a probability of 0.6
+    Rscript -e 'library(KSgeneral); stopifnot(abs(cont_ks_c_cdf(0.7, 1) - 0.6) < 1e-8)
+        set.seed(1); x <- rnorm(50); stopifnot(abs(cont_ks_test(x, "pnorm")$p.value - ks.test(x, "pnorm")$p.value) < 1e-6)'
+    ;;
+showtext)
+    # It draws the letters itself: a PDF has text without it, and none with it
+    Rscript -e 'library(showtext); drawn <- function(own) { path <- tempfile(); pdf(path, compress = FALSE)
+        if (own) showtext_begin(); plot.new(); text(0.5, 0.5, "Salt", family = if (own) "wqy-microhei" else "")
+        if (own) showtext_end(); dev.off(); any(grepl("T[jJ]$", readLines(path, warn = FALSE), useBytes = TRUE)) }
+        stopifnot(drawn(FALSE), !drawn(TRUE))'
+    ;;
+EAV::XS)
+    perl -e 'use EAV::XS; my $eav = EAV::XS->new(); exit !($eav->is_email("valid\@example.com") && !$eav->is_email("a b\@example.com")
+        && !$eav->is_email("nobody") && length $eav->get_error())'
+    ;;
+Linux::NFTables)
+    # It reads a whole command, and tells a wrong one, without changing the rules of the kernel
+    perl -e 'use Linux::NFTables; my $nft = Linux::NFTables->new()->set_dry_run(1);
+        my $wrong = !eval { $nft->run_cmd("add nonsense here"); 1 }; exit !($wrong && "$@" =~ /syntax error/)'
+    ;;
+exec_trace)
+    # A method that calls another three times, and the count that it gives. It sees only what is in a file
+    traced=$(mktemp)
+    cat >"$traced" <<'RUBY'
+require "exec_trace"
+def one = 6 * 7
+def two = 3.times { one }
+flat = ->(frame) { [frame[1]] + frame[3].flat_map(&flat) }
+exit exec_trace { two }.flat_map(&flat).include?(3)
+RUBY
+    ruby "$traced"
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac
