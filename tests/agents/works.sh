@@ -500,5 +500,52 @@ iou)
     ruby -e 'require "iou"; ring = IOU::Ring.new; id = ring.prep_timeout(interval: 0.05); ring.submit
         got = ring.wait_for_completion; exit got[:id] == id && got[:op] == :timeout'
     ;;
+RMySQL)
+    # A few lines speak the protocol of MySQL on a socket, and answer 42 to every question
+    door=$(mktemp -d)/door
+    perl -e 'use strict; use IO::Socket::UNIX; my $door = IO::Socket::UNIX->new(Local => $ARGV[0], Listen => 1) or die; alarm 30;
+        my $c = $door->accept; binmode $c; $c->autoflush(1); my $seq = 0;
+        sub say_it { print $c substr(pack("V", length $_[0]), 0, 3), chr($seq++), $_[0] }
+        sub hear { read($c, my $head, 4) == 4 or exit; $seq = ord(substr $head, 3) + 1; read $c, my $said, unpack("V", substr($head, 0, 3) . "\0"); $said }
+        my ($fine, $end, $able) = ("\0\0\0\2\0\0\0", "\xfe\0\0\2\0", 0x8a20d);
+        say_it("\x0a8.0.0\0" . pack("V", 1) . "12345678\0" . pack("v C v v C", $able & 0xffff, 33, 2, $able >> 16, 21) . "\0" x 10 . "123456789012\0mysql_native_password\0");
+        hear(); say_it($fine);
+        while (1) { my $said = hear(); exit if $said =~ /^\x01/; if ($said !~ /^\x03\s*select/i) { say_it($fine); next }
+            say_it("\1"); say_it("\3def\0\0\0\1n\0\x0c" . pack("v V C v C v", 33, 11, 3, 0, 0, 0)); say_it($end); say_it("\x0242"); say_it($end) }' "$door" &
+    sleep 1
+    Rscript -e 'library(RMySQL); db <- dbConnect(MySQL(), user = "one", password = "two", host = "localhost", unix.socket = commandArgs(TRUE))
+        stopifnot(dbGetQuery(db, "select 40 + 2 as n")$n == 42, dbEscapeStrings(db, "it\x27s") == "it\\\x27s")' "$door"
+    ;;
+cld3)
+    Rscript -e 'library(cld3); stopifnot(identical(detect_language(c("To be or not to be, that is the question that he asks.",
+        "O navio chegou ao porto ontem, e a tripulação foi para casa dormir.", "Das Schiff ist gestern im Hafen angekommen.")), c("en", "pt", "de")))'
+    ;;
+survSNP)
+    # More people give more power, and the shares of Hardy and Weinberg are known
+    Rscript -e 'library(survSNP); power <- function(n) sim.snp.expsurv.power(1.5, B = 0, n = n, raf = 0.2, erate = 0.7, pilm = 0.5, lm = 1,
+        model = "additive", test = "additive", alpha = 0.05)$pow0
+        stopifnot(all.equal(sort(as.numeric(hwe(0.1))), c(0.01, 0.18, 0.81)), power(100) > 0.05, power(400) > power(100), power(400) <= 1)'
+    ;;
+Punk::MCP)
+    # A server with one tool, and the sum that it gives when it is called by the protocol
+    perl -e 'package Shop::Controller::T; sub sum { my ($c) = @_; return { sum => $c->param("a") + $c->param("b") } }
+        package Shop; use Punk; use Punk::Plugin::MCP; plugin "MCP" => { session => 0 }; mcp tool => sum => "T#sum";
+        package main; use Punk::Test; use JSON::PP; use POSIX (); my $t = Punk::Test->new("Shop");
+        $t->post_ok("/mcp", body => encode_json({ jsonrpc => "2.0", id => 1, method => "tools/call", params => { name => "sum", arguments => { a => 40, b => 2 } } }),
+            type => "application/json", headers => { Accept => "application/json, text/event-stream", "MCP-Protocol-Version" => "2025-11-25" });
+        my $said = $t->body; $said =~ s/^.*?data: //s if $said !~ /^\{/; POSIX::_exit(decode_json($said)->{result}{structuredContent}{sum} != 42)'
+    ;;
+Archive::Ar::Libarchive)
+    # It reads a library of ar, and ar reads what it writes
+    folder=$(mktemp -d) && cd "$folder" && echo Salt >one.txt && echo Sea >two.txt && ar rc first.a one.txt two.txt &&
+        perl -MArchive::Ar::Libarchive -e 'my $ar = Archive::Ar::Libarchive->new("first.a"); die unless $ar->get_content("one.txt")->{data} eq "Salt\n";
+            $ar->remove("two.txt"); $ar->add_data("three.txt", "Sand\n"); $ar->write("second.a") or die' &&
+        [ "$(ar p second.a three.txt)" = Sand ] && ! ar t second.a | grep -q two.txt
+    ;;
+systemd-journal)
+    # The journal that it brings for its own tests, read from the first entry to the last
+    ruby -e 'require "systemd/journal"; file = File.join(Gem.loaded_specs["systemd-journal"].full_gem_path, "spec/fixtures/test.journal")
+        said = Systemd::Journal.new(file: file).map { |entry| entry.message }; exit said.size > 10 && said.compact.size > 10 && Systemd::Id128.random.size == 32'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

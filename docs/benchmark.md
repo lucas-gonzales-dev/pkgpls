@@ -833,6 +833,12 @@ The result, on 2027-01-01, two rounds, seconds until the agent said that it had 
 - gpt-6.3-astra did not use `get` in the second round, though the offer no longer contradicted itself. So that was not the reason (demand 139).
 - The network failed one look at it, at 10:26:53, during the second round of Sonnet without pkgpls. The command that was running took 621 s, and its like in the first round 623 s, so the round was kept.
 
+**Set 23, projects never tried** (RMySQL, cld3, survSNP, Punk::MCP, Archive::Ar::Libarchive, systemd-journal), drawn with seed 23 from the same lists and frozen on
+2027-01-01, before pkgpls was tried with any of them, after what set 22 taught. None was passed over. The same Debian 13, the same kind of request and the same goal: for the sum of
+two rounds with one version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and
+for each, at most 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. RMySQL is checked against a few lines that
+speak the protocol of MySQL, and not against a server of it.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
