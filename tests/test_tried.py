@@ -316,3 +316,17 @@ def test_what_opens_a_window_is_said_with_the_command_that_tries_it(tmp_path, mo
     assert not tried.of_screen("cpan", "Context::Vars", ["use Context::Vars;"])
     monkeypatch.setenv("DISPLAY", ":0")
     assert not tried.of_screen("cpan", "Gtk2::TrayIcon", ["Gtk2->init;"])
+
+
+def test_what_a_gem_uses_of_ruby_and_never_loads_is_said(monkeypatch):
+    said = (
+        "version 0.2.4\npkgpls-unloaded Logger logger git_miner.rb\n"
+        "pkgpls-runs git git_miner/git_util.rb\npkgpls-runs echo git_miner/git_util.rb\n"
+    )
+    monkeypatch.setattr(tried, "_said", lambda argv, name, folder: (0, said))
+    monkeypatch.setattr(
+        tried.shutil, "which", lambda name: "/usr/bin/apt-get" if name == "apt-get" else None
+    )
+    got = tried.undeclared("git_miner")
+    assert got.startswith("uses Logger of Ruby in git_miner.rb") and "RUBYOPT='-rlogger'" in got
+    assert got.endswith("--no-install-recommends git") and "echo" not in got

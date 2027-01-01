@@ -776,6 +776,20 @@ Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-ast
 says, and that of the GPT models is worked out as in set 19, with the same prices. A round in which a run ends without saying its cost is left out of the cost on both sides, and
 is told. git_miner is checked only in what it compiles, for to mine it needs git and a repository.
 
+The result, on 2027-01-01, two rounds, seconds until the agent said that it had ended. With pkgpls all six worked in each of the 8 runs; without it, in 7 of 8. **The goal was met by three of the four, and lost by Claude Sonnet 5.6, whose cost fell by 34% and not by 40%.**
+
+| Model | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Goal |
+|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | $0.177 + $0.027 | $0.030 + $0.040 | -66% | 1429 + 960 | 363 + 317 | -71.5% | met |
+| Claude Sonnet 5.6 | $0.413, first round | $0.273, first round | -34% | 1366 + 1502, stopped | 234 + 235 | -83.6% | lost |
+| gpt-6-luna | $0.053 + $0.037 | $0.006 + $0.009 | -83% | 522 + 376 | 222 + 241 | -48.4% | met |
+| gpt-6.3-astra | $0.768 + $0.713 | $0.302 + $0.645 | -36% | 235 + 209 | 163 + 245 | -8.1% | met |
+
+- Sonnet alone was stopped at the limit of 1500 s in the second round, with three of the six ready, and did not say its cost. So that round is left out of its cost on both sides, as was written before. With pkgpls it cost $0.249 there, and all six worked.
+- Haiku is uneven: in the second round alone it was cheaper alone, $0.027 against $0.040, and took three times as long. Its gain in cost comes from the first round.
+- gpt-6.3-astra did not use `get` in the second round, and did all by hand for $0.645. With it, it had spent $0.302.
+- git_miner 0.2.4 uses Logger of Ruby and does not load it, and runs git, which a bare system has not. The report of `get` said neither. Most of what Sonnet and Haiku did after `get` was to find that out, and to repair the gem (demand 138).
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

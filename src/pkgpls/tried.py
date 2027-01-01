@@ -106,14 +106,28 @@ puts "version #{{s.version}}"
 """
 # After it: the files that call `blank?`, that only ActiveSupport gives, where nothing loaded it
 _RUBY_LACKS = r"""
-exit if "".respond_to?(:blank?)
 code = s.full_require_paths.flat_map do |d|
   Dir[d + "/**/*.rb"].map { |f| [f[d.size + 1..], File.binread(f)] }
 end
 has = /def (self\.)?blank\?|^\s*require\s*\(?["']active_support/n
-exit if code.any? { |_, text| text =~ has }
 calls = code.select { |_, text| text =~ /^[^#\n]*[\w\])]\.blank\?/n }.map(&:first).sort
+calls = [] if "".respond_to?(:blank?) || code.any? { |_, text| text =~ has }
 puts "pkgpls-calls #{calls.size} #{calls.first}" if calls.any?
+{Logger: "logger", Open3: "open3", OpenStruct: "ostruct", Tempfile: "tempfile", CSV: "csv",
+ FileUtils: "fileutils", SecureRandom: "securerandom", Shellwords: "shellwords", ERB: "erb",
+ BigDecimal: "bigdecimal", Benchmark: "benchmark", YAML: "yaml", JSON: "json"}.each do |one, file|
+  next if Object.const_defined?(one)
+  said = /(require|autoload|defined\?|class|module)\b.*\b(#{file}|#{one})\b/n
+  next if code.any? { |_, text| text =~ said }
+  where = code.find { |_, text| text =~ /^[^#\n"']*(?<![\w:])#{one}(\.[a-z]|::[A-Z])/n }
+  puts "pkgpls-unloaded #{one} #{file} #{where[0]}" if where
+end
+code.each do |path, text|
+  call = /(?:`|\b(?:system|exec|spawn|shell|capture2e?|capture3|popen)\s*\(?\s*["'])([a-z]+) /n
+  text.gsub(/^\s*#.*$/n, "").scan(call) do  # rugged speaks of `git diff` in a comment
+    puts "pkgpls-runs #{$1} #{path}"
+  end
+end
 """
 # What it adds to Ruby, for a README that shows no use: the methods of its modules, four levels down
 _RUBY_HAS = """
@@ -426,12 +440,44 @@ def of_screen(kind: str, name: str, usage: Sequence[str]) -> str:
     )
 
 
+# What a gem runs, and the package of Debian that has it
+_PROGRAMS = {
+    "convert": "imagemagick",
+    "dot": "graphviz",
+    "ffmpeg": "ffmpeg",
+    "git": "git",
+    "gpg": "gnupg",
+    "gs": "ghostscript",
+    "pdftotext": "poppler-utils",
+    "svn": "subversion",
+}
+
+
+def _unloaded(said: str) -> str:
+    """git_miner 0.2.4 uses Logger and never loads it, and runs git. In set 20 Haiku and Sonnet
+    found both by hand, looked for other releases, and changed the files of the gem."""
+    told = []
+    if found := re.findall(r"^pkgpls-unloaded (\w+) (\w+) (\S+)$", said, re.M):
+        names, files = " and ".join(f[0] for f in found), " ".join(f"-r{f[1]}" for f in found)
+        told.append(
+            f"uses {names} of Ruby in {found[0][2]} and does not load it: no file of it has to be"
+            f" changed, `ruby {files}` does, and for its programs `RUBYOPT='{files}'`"
+        )
+    runs = {m[0]: m[1] for m in re.findall(r"^pkgpls-runs (\w+) (\S+)$", said, re.M)}
+    for program, path in runs.items():
+        if program in _PROGRAMS and not shutil.which(program) and shutil.which("apt-get"):
+            told.append(
+                f"runs `{program}` in {path}, which is not here: {_INSTALLS} {_PROGRAMS[program]}"
+            )
+    return "; it ".join(told)
+
+
 def undeclared(name: str) -> str:
     """scout_apm 7.1.1 loads, and stops in plain Ruby when it is used. In set 18 five models found
     that out by hand, and two of them looked for an older release for minutes."""
     _, said = _said(["ruby", "-e", RUBY_LOADS.format(name) + _RUBY_LACKS], name, "/")
     if not (found := re.search(r"^pkgpls-calls (\d+) (\S+)$", said, re.M)):
-        return ""
+        return _unloaded(said)
     return (
         f"calls `blank?` of ActiveSupport, in {found[2]}"
         + (f" and {int(found[1]) - 1} more files" if int(found[1]) > 1 else "")
