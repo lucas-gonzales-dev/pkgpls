@@ -79,7 +79,7 @@ my $m = $ENV{PKGPLS_NAME}; (my $f = "$m.pm") =~ s{::}{/}g; require $f;
 """
 _RUBY_SAYS = """
 s = Gem::Specification.find_all_by_name(ENV["PKGPLS_NAME"]).max_by(&:version)
-print Dir[s.gem_dir + "/README*"].min if s
+print Dir[s.gem_dir + "/README*"].min_by { |f| [f.end_with?(".html") ? 1 : 0, f] } if s
 """
 
 # The file of a gem has its name, or one with / or _ for -, or else is one that its folder has, or

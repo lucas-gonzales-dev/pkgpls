@@ -692,7 +692,7 @@ the same kind of request and the same goal: for the sum of two rounds with one v
 Claude Sonnet 5.6 and gpt-6-luna; and for gpt-6.3-astra, less time than alone.
 
 The result, on 2026-12-31, two rounds, seconds until the agent said that it had ended. All six worked in each of the 16 runs. **By the numbers the goal was met by Haiku and Sonnet and
-lost by the other two, and that of Sonnet rests on one slow run: we do not count it as shown.**
+lost by the other two. That of Sonnet rests on one slow run, whose cause is below.**
 
 | Model | Without pkgpls | With it | Time | Tokens read | Cost | Goal |
 |---|---|---|---|---|---|---|
@@ -701,7 +701,7 @@ lost by the other two, and that of Sonnet rests on one slow run: we do not count
 | gpt-6-luna | 339 + 275 | 126 + 132 | -58.0% | -87% | not measured | lost |
 | gpt-6.3-astra | 144 + 134 | 117 + 217 | +20.1% | +37% | not measured | lost, `get` never used |
 
-- Of the 826 s of Sonnet, 598 were one command, that built and tested the projects one after another. In the first round that work took some 92 s. We do not know why it took so long: nothing in its output says it. Against its first round alone, Sonnet took 38% less.
+- Of the 826 s of Sonnet, 598 were one command. Its `apt-get install` of seven packages left out `--no-install-recommends`: asked again later on the same Debian, it brings some 1,100 packages, and 13 with the option, that it did give in the first round. `get` always gives it. Against its first round alone, Sonnet took 38% less.
 - In its first round without pkgpls, Haiku lost some 125 s to a script of its own that hung. Without them it is some -69%.
 - gpt-6.3-astra was never told of `get`: its first command also called curl, that was not there, and the hook answered only about curl (demand 125). Its four runs are its own work, and say nothing of `get` against it.
 - `get` took 77 to 87 s in the six runs that used it. In all six it said that a test of Net::WebSocket::EVx fails, when the test only wanted a module that was not there, and the agent looked for the cause (demand 124).
@@ -711,6 +711,20 @@ lost by the other two, and that of Sonnet rests on one slow run: we do not count
 frozen on 2026-12-31, before pkgpls was tried with any of them, after what set 16 taught. Rhpc was drawn too, and passed over: its releases since 0.26 want R 4.6, that Debian 13
 does not have, and the last before them does not compile with R 4.5. The same Debian 13, the same kind of request and the same goal: for the sum of two rounds with one
 version, as many projects that work, and 60% less time for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna; and for gpt-6.3-astra, less time than alone.
+
+The result, on 2026-12-31, two rounds, seconds until the agent said that it had ended. All six worked in each of the 16 runs. **The goal was met by the four, for the first time; by gpt-6.3-astra only just.**
+
+| Model | Without pkgpls | With it | Time | Tokens read | Cost | Goal |
+|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 522 + 646 | 149 + 175 | -72.3% | -66% | $0.066 to $0.028 | met |
+| Claude Sonnet 5.6 | 909 + 1489 | 219 + 210 | -82.1% | -31% | $0.648 to $0.429 | met |
+| gpt-6-luna | 428 + 494 | 144 + 171 | -65.8% | -87% | not measured | met |
+| gpt-6.3-astra | 125 + 159 | 141 + 128 | -5.3% | -43% | not measured | met, only just |
+
+- gpt-6.3-astra used `get` in one round of the two: 128 s and 6 commands, where alone it took 159 s and 27. In the other it was offered `get` by its first answer, did all by hand, and took 16 s more than alone. One run is a sign, and no proof.
+- Much of Sonnet's time alone is two things that it did itself. In the second round a simulation of its own hung for some 600 s; without them it is still some -76%. And in both it let apt bring what packages recommend: in the second, four packages were 1,096, with 1.2 GB to download, and are 11 with `--no-install-recommends`. `get` always gives that option, and gpt-6.3-astra does too.
+- `get` took 92 to 108 s in the seven runs that used it, half of them or more for the package manager (demand 127).
+- HDLRuby cost most of what came after `get`: the report pointed to its README.html, and the examples are in its README.md (demand 128).
 
 ## The tasks
 

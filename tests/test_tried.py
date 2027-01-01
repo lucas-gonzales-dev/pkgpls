@@ -273,3 +273,16 @@ p(items = Groonga["Items"])
     ]
     how = tried.how_to_use("gem", "rroonga")
     assert how == f"{tmp_path}/example/bookmark.rb, an example that it brings, not run here"
+
+
+@pytest.mark.skipif(not shutil.which("ruby"), reason="ruby is not here")
+def test_of_several_readmes_it_is_not_the_one_in_html(tmp_path):
+    # HDLRuby 3.9.10 has both, and gpt-6-luna was sent to the HTML
+    for name in ("README.html", "README.md"):
+        (tmp_path / name).write_text("x")
+    found = (
+        "Gem::Specification.define_singleton_method(:find_all_by_name) { |_| [S.new(1, ARGV[0])] }"
+    )
+    code = f"S = Struct.new(:version, :gem_dir); {found}; {tried._RUBY_SAYS}"
+    said = subprocess.run(["ruby", "-e", code, str(tmp_path)], capture_output=True, text=True)
+    assert said.stdout == str(tmp_path / "README.md"), said.stderr
