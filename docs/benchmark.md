@@ -879,6 +879,9 @@ before pkgpls was tried with any of them, after what set 24 taught. The draw gav
 ROracle and Rblpapi, that want programs of Oracle and of Bloomberg. The same Debian 13, the same kind of request and the same goal: for the sum of two rounds with one version, as many
 projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each, at most 10% more time. A
 round in which a run ends without saying its cost is left out of the cost on both sides, and is told. ClamAV::Clamd is checked against a few lines that answer as its daemon does.
+The first run, of gpt-6-luna without pkgpls, is void, and is done again. It compiled two files of GPBayes at the same time in a box that has memory for one, and the whole machine
+waited for its disk for 37 minutes, the connection of the agent to its model too. And the limit of 1500 s did not end it, for codex ignored the signal; since then it is ended by
+force 20 s later, on both sides. It had three of the six at work. To leave it out is not in favour of pkgpls. Written before the other runs: if the same happens again, it counts.
 
 ## The tasks
 
