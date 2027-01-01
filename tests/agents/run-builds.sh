@@ -57,18 +57,19 @@ one() {
     # shellcheck disable=SC2046
     set -- $(others) "$(date +%s)"
     start=$(date +%s)
+    # -k: codex did not end when it was told to, and went on for 18 minutes more, with its compilers
     case $model in
     claude-*)
         env -i HOME="$HOME" USER="${USER:-}" LANG=C.UTF-8 TERM=dumb PATH="$with" BASH_MAX_TIMEOUT_MS=1200000 \
             PKGPLS_DESK="$dir/work/.box" \
-            timeout "${LIMIT:-1500}" claude -p "$prompt" --model "$model" --setting-sources project \
+            timeout -k 20 "${LIMIT:-1500}" claude -p "$prompt" --model "$model" --setting-sources project \
             --permission-mode auto --strict-mcp-config --allowedTools "Bash(./box:*)" \
             ${plugin:+--plugin-dir "$plugin"} \
             --output-format stream-json --verbose >"$dir/events.jsonl" 2>"$dir/err" </dev/null
         events=claude_events.py
         ;;
     gpt-*)
-        timeout "${LIMIT:-1500}" codex exec --ignore-user-config --ephemeral --skip-git-repo-check \
+        timeout -k 20 "${LIMIT:-1500}" codex exec --ignore-user-config --ephemeral --skip-git-repo-check \
             --json -s workspace-write -m "$model" -C "$dir/work" -o "$dir/answer.txt" "$prompt" \
             >"$dir/events.jsonl" 2>"$dir/err" </dev/null
         events=codex_events.py
@@ -76,7 +77,7 @@ one() {
     gemini-*)
         # Off in both modes: the only difference is the command in the box
         agy plugin disable pkgpls >/dev/null
-        timeout "${LIMIT:-1500}" agy -p "$prompt" --model "$model" --no-server --mode auto \
+        timeout -k 20 "${LIMIT:-1500}" agy -p "$prompt" --model "$model" --no-server --mode auto \
             --print-timeout "${LIMIT:-1500}s" --output-format stream-json \
             >"$dir/events.jsonl" 2>"$dir/err" </dev/null
         agy plugin enable pkgpls >/dev/null
