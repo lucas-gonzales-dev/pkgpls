@@ -556,6 +556,34 @@ def test_posit_can_be_left_out(tmp_path, monkeypatch):
     assert posit.repository(DEBIAN) == ""
 
 
+@pytest.mark.parametrize(("one", "where"), [("gem:fw", "ARCH_FLAG"), ("cpan:Fw", "PERLTYPE")])
+def test_c_that_is_older_than_the_compiler_is_read_as_it_was(tmp_path, one, where):
+    # ruby-pcap 0.8.1 on Debian 13: 101 of the 124 commands that agents ran after a `get`
+    system = System(tmp_path, {})
+    error = (
+        "Fw.c:113:1: error: type of \u2018val\u2019 defaults to \u2018int\u2019 [-Wimplicit-int]\n"
+    )
+    system.log.write_text(error)
+
+    def execute(argv, log):
+        system.lines.append(list(argv))
+        if "-Wno-error=incompatible-pointer-types" in " ".join(argv):
+            system.here.add(one)
+        elif any("implicit-int" in word for word in argv):  # the next file has another kind
+            log.write(b"b.c:1:2: error: passing argument 1 [-Wincompatible-pointer-types]\n")
+        return 0
+
+    past = pytest.fail  # the newest is what was asked for
+    (got,) = system.get(one, execute=execute, past=past).wanted
+    flags = "-Wno-error=implicit-int\\ -Wno-error=incompatible-pointer-types"
+    assert any(f" -- {where}=-g0\\ {flags}" in word for line in system.lines for word in line)
+    assert not got.error and "Fw.c:113: `val` has no type there" in got.origin
+
+    system = System(tmp_path, {})  # what no flag mends says what it said
+    (got,) = system.get(one).wanted
+    assert got.error == "it does not load"
+
+
 def test_an_older_release_gets_in_where_the_newest_does_not(tmp_path, monkeypatch):
     monkeypatch.setattr(get, "own_version", lambda kind: "4.5.0")
     system = System(tmp_path, {})

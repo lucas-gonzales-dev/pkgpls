@@ -861,6 +861,19 @@ lower cost; and for each, at most 10% more time. A round in which a run ends wit
 Seen while the checks were written, with all six built by hand, and nothing in pkgpls was changed for it: ruby-pcap does not build as it is with the gcc 14 of Debian 13, which
 refuses its old C, and builds with `-Wno-error=implicit-int`.
 
+The result, on 2027-01-01, two rounds, seconds until the agent said that it had ended. All six worked in each of the 16 runs. **The goal was met by two of the four, gpt-6-luna and gpt-6.3-astra. Claude Haiku 5.5 and Claude Sonnet 5.6 lost it on cost, with 32% and 22% less and not 40%.**
+
+| Model | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Goal |
+|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | $0.028 + $0.043 | $0.028 + $0.021 | -32% | 919 + 695 | 214 + 223 | -72.9% | lost |
+| Claude Sonnet 5.6 | $0.535 + $0.690 | $0.505 + $0.447 | -22% | 610 + 579 | 474 + 233 | -40.5% | lost |
+| gpt-6-luna | $0.024 + $0.049 | $0.011 + $0.014 | -65% | 566 + 523 | 201 + 262 | -57.5% | met |
+| gpt-6.3-astra | $0.493 + $0.438 | $0.215 + $0.512 | -22% | 185 + 147 | 163 + 162 | -2.1% | met |
+
+- `get` brought five of the six in 76 to 92 s, in the seven rounds that used it, and never ruby-pcap. Of the 124 commands that the agents ran after it, 101 were about that gem: Sonnet read most of its source, in both rounds, and changed it (demand 145).
+- gpt-6-luna asked `pkgpls wait` three times at once in the first round, and had the whole report four times (demand 146).
+- gpt-6.3-astra did all by hand in the second round, and it cost 17% more than without pkgpls. With `get`, in the first, it was 56% lower (demand 139).
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

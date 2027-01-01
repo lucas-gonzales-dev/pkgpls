@@ -1208,6 +1208,19 @@ def test_a_header_that_the_compiler_says_was_forgotten_is_given(monkeypatch):
     assert _built_once(error, "CXXFLAGS=-O2 -include cstdint", install=False)[0].code
 
 
+def test_a_name_with_no_type_is_the_int_that_it_always_was(monkeypatch):
+    monkeypatch.delenv("CFLAGS", raising=False)
+    # ruby-pcap 0.8.1 on Debian 13, whose extconf.rb drops the CFLAGS that it is given
+    error = (
+        "Pcap.{}:113:1: error: type of \u2018val\u2019 defaults to \u2018int\u2019"
+        " [-Wimplicit-int]\n"
+    )
+    report, _ = _built_once(error.format("c"), "PKGPLS_LAST=-Wno-error=implicit-int")
+    assert report.code == 0
+    assert any("Pcap.c:113: `val` has no type there" in line for line in report.advice)
+    assert _built_once(error.format("cpp"), "never")[0].code
+
+
 def test_a_function_of_the_standard_that_nobody_declared_gets_its_header(monkeypatch):
     monkeypatch.delenv("CFLAGS", raising=False)
     # robotjs 0.9.1 on Arch, found by adjenk; one that is not of the standard stays an error

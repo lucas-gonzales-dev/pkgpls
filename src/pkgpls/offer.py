@@ -112,10 +112,10 @@ def early(names: Sequence[str]) -> str:
 
 
 # In set 20 gpt-6.3-astra read what `get` does, did all by hand, and spent twice what it had spent
-# with it. Only what docs/benchmark.md has, and the worst of it too: sets 19 to 23, in the sums
+# with it. Only what docs/benchmark.md has, and the worst of it too: sets 19 to 24, in the sums
 MEASURED = (
-    "In the last five sets measured, thirty projects and four models, each against itself without"
-    " pkgpls, the cost in tokens was 4% to 88% lower in 19 of the 20 comparisons, and 16% higher"
+    "In the last six sets measured, 36 projects and four models, each against itself without"
+    " pkgpls, the cost in tokens was 4% to 88% lower in 23 of the 24 comparisons, and 16% higher"
     " in one."
 )
 # Sonnet 5.6 looked at the command, saw that it can use Posit, which its user had not named, and

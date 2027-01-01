@@ -37,6 +37,7 @@ from .runner import (
     install_line,
     links_unsaid,
     load_of_python,
+    of_older_c,
     run,
     say,
     tail,
@@ -375,6 +376,9 @@ def get(
             took = time.monotonic() - began
             if kind == "cran" and failed:
                 failed = without_newest(failed, report.log.read_text(errors="replace"))
+            if failed and kind in _LAST_FLAGS:
+                said = report.log.read_text(errors="replace")
+                failed = [one for one in failed if not with_older_c(one, said)]
             if failed and took < WORTH_ANOTHER:
                 failed = [one for one in failed if not from_the_past(one)]
             if failed:
@@ -408,6 +412,33 @@ def get(
                         one.origin += f", with {', '.join(older_ones)}"
                 ones = [one for one in ones if one.error]
             return ones
+
+        def with_older_c(one: Wanted, said: str) -> bool:
+            """Whether it loads when its C is read as it was when it was written. Of 124 commands
+            that four models ran after a `get`, 101 were for one function of ruby-pcap."""
+            error, flags, reads = one.error, [], []
+            for _ in range(MAX_OLDER_C):
+                more, says = of_older_c(said)
+                if not (new := [flag for flag in more if flag not in flags]):
+                    break
+                flags += new
+                reads += [line for line in says if line not in reads]
+                say(progress, f"{one}: its C is older than this compiler, trying {' '.join(flags)}")
+                value = "\\ ".join(["-g0", *flags])
+                own = f"MAKEFLAGS=-j{wide or room()} -- {_LAST_FLAGS[one.kind]}={value}"
+                with tempfile.TemporaryFile() as part:
+                    execute(["env", own, *building(one.kind, [one.name], again=True)], part)
+                    part.seek(0)
+                    log.write(output := part.read())
+                said = output.decode(errors="replace")
+                if not look([one], KINDS[one.kind]):
+                    one.origin += (
+                        f", built with {' '.join(flags)}, for its C is older than this compiler"
+                    )
+                    one.origin += f" ({'; '.join(reads[:3])})" if reads else ""
+                    return True
+            one.error = error
+            return False
 
         def from_the_past(one: Wanted) -> bool:
             """Whether an older release loads, where the newest does not."""
@@ -925,6 +956,9 @@ def quicker(kind: str, most: int, folder: str) -> list[str]:
 # Debian's Perl compiles with -g too, and Ruby with -ggdb3. PERLTYPE is empty, and comes after the
 # flags that a module chooses for itself, which stay as they are; so does what a gem adds to CFLAGS
 _WITHOUT_DEBUG = {"cpan": " -- PERLTYPE=-g0", "gem": " -- debugflags=-g0"}
+# What comes last of what the compiler is given, and no Makefile.PL or extconf.rb sets
+_LAST_FLAGS = {"cpan": "PERLTYPE", "gem": "ARCH_FLAG"}
+MAX_OLDER_C = 3  # a build can stop at its first file, and the next has another kind of error
 # R of Debian compiles with -g, and that is a third of the time and the memory of a file of C++
 _NO_DEBUG = "".join(
     f"{flags} += -g0\n"

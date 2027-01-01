@@ -99,6 +99,29 @@ def test_a_run_inside_a_run_does_not_wait_for_itself(monkeypatch, tmp_path, caps
     assert state["code"] == 5 and state["command"][1:] == ["a"]
 
 
+def test_a_report_is_given_whole_to_one_wait_and_named_to_the_next(monkeypatch, tmp_path, capsys):
+    monkeypatch.delenv(turns.INSIDE, raising=False)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+
+    def work():
+        print("all six loaded")
+        return 1
+
+    turns.in_turn(["get"], work)
+    capsys.readouterr()
+    assert turns.wait() == 1 and capsys.readouterr().out == "all six loaded\n"
+    assert turns.wait() == 1
+    said = capsys.readouterr().out
+    assert "ended with code 1" in said and "all six loaded" not in said
+    assert Path(said.split("cat ")[1].strip()).read_text() == "all six loaded\n"
+    monkeypatch.setattr(turns, "GIVEN", 0.0)
+    assert turns.wait() == 1 and capsys.readouterr().out == "all six loaded\n"
+    monkeypatch.setattr(turns, "GIVEN", 120.0)
+    turns.in_turn(["get"], work)  # a later one has a report of its own
+    capsys.readouterr()
+    assert turns.wait() == 1 and capsys.readouterr().out == "all six loaded\n"
+
+
 def test_a_folder_that_others_can_write_to_is_not_used(monkeypatch, tmp_path):
     monkeypatch.delenv(turns.INSIDE, raising=False)
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
@@ -135,7 +158,8 @@ def test_who_waits_gets_the_report_and_the_code_without_the_progress(start, tmp_
     assert first.wait(10) == waiting.wait(10) == 7
     assert waiting.communicate()[0] == "begun\nthe report\n"  # what went to stderr is progress
     after = _waiting(tmp_path)  # it asks when all is over
-    assert after.communicate(timeout=10)[0] == "begun\nthe report\n" and after.returncode == 7
+    said = after.communicate(timeout=10)[0]
+    assert "ended with code 7" in said and "the report\n" not in said and after.returncode == 7
 
 
 def test_with_none_at_work_it_says_so(tmp_path):

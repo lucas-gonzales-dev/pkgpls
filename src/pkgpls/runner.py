@@ -616,6 +616,14 @@ INSTEAD = "{0}=={4} was installed, and not {1}, which does not compile here: {2}
 # What a source asks of a library that does not have it. Of Python itself, an older release of the
 # project would ask for even older things; and a name of C++ is not written so in any source
 _Q = "[`'\N{LEFT SINGLE QUOTATION MARK}\N{RIGHT SINGLE QUOTATION MARK}]"
+# What has no type is `int`, as every GCC before 14 read it, and the report says where it is:
+# ruby-pcap. Its extconf.rb drops the CFLAGS that it is given, so the compiler itself is told
+_NO_TYPE = re.compile(
+    rf"([\w.+-]+\.c:\d+):\d+: error: (?:type of {_Q}(\w+){_Q}|(?:return )?type) defaults to"
+    rf" {_Q}int{_Q}[^\n]*\[-Wimplicit-int\]"
+)
+_INT = "-Wno-error=implicit-int"
+NO_TYPE = "{0}: {1} has no type there, and is read as `int`, as compilers did until GCC 14"
 # What was Python's own and is now for all, with the same name but for the _ before it
 _NOW_PUBLIC = re.compile(rf"error: [^\n]*{_Q}_(Py\w+){_Q}[^\n]*; did you mean {_Q}\1{_Q}")
 # What Python 3.13 took away and has the same arguments under another name (rtmidi)
@@ -881,6 +889,17 @@ def _r_is_installing() -> bool:
             if b"INSTALL" in words or any(b"tools:::.install_packages" in word for word in words):
                 return True
     return False
+
+
+def of_older_c(text: str) -> tuple[list[str], list[str]]:
+    """The flags with which C that is older than this compiler builds, and what is read so."""
+    found = [
+        (_INT, NO_TYPE.format(w, f"`{n}`" if n else "a name")) for w, n in _NO_TYPE.findall(text)
+    ]
+    found += [(f"-Wno-error={warning}", "") for warning in _STRICTER.findall(text)]
+    found += [("-std=gnu17", "")] * bool(_OLD_C.search(text))
+    flags = list(dict.fromkeys(flag for flag, _ in found))
+    return flags, list(dict.fromkeys(says for _, says in found if says))
 
 
 def only_tests_failed(text: str) -> list[str]:
@@ -1642,6 +1661,12 @@ def run(
                 if flag not in last and flag not in given.setdefault("CFLAGS", []):
                     given["CFLAGS"].append(flag)
                     new = True
+            if (untyped := list(dict.fromkeys(_NO_TYPE.findall(text)))) and _INT not in last:
+                last.append(_INT)
+                patient.add(id(mine[0]))
+                for where, name in untyped[:3]:
+                    report.advice.append(NO_TYPE.format(where, f"`{name}`" if name else "a name"))
+                new = True
             last_cpp = given.get(_LAST_CPP, [])
             if _TEMPLATES.search(text) and _NO_TEMPLATES not in last_cpp:
                 given[_LAST_CPP] = [*last_cpp, _NO_TEMPLATES]

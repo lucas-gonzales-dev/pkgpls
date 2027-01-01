@@ -22,6 +22,7 @@ from typing import IO, Any
 INSIDE = "PKGPLS_RUNNING"  # a command of a run can be another run, and it must not wait for itself
 LOOK = 1.0  # seconds between two looks at the one that is running
 MAX_SAID = 1024 * 1024
+GIVEN = 120.0  # seconds in which a report that one `pkgpls wait` gave is not given to another
 # What an agent reads first. Told only not to look at the log, one read our source to know why
 WAIT = (
     "this can take minutes, and its report is printed here at the end. If your tool comes back"
@@ -151,7 +152,16 @@ def wait() -> int:
         while not _taken(lock):
             time.sleep(LOOK)
         state = _state(place)
-        _show(place / "report", 0)
+        # gpt-6-luna asked three times at once, and paid for four copies at each step that followed
+        ago = time.time() - float(state.get("given", 0))
+        if "code" in state and 0 <= ago < GIVEN:
+            print(
+                f"pkgpls: it ended with code {state['code']}, and another `pkgpls wait` gave its"
+                f" report {ago:.0f} s ago. If you do not have it: cat {place / 'report'}"
+            )
+        else:
+            _show(place / "report", 0)
+            _write(place, {**state, "given": time.time()})
     if "code" not in state:
         print("pkgpls: it was stopped before its end: run it again", file=sys.stderr)
         return 1
