@@ -98,6 +98,33 @@ my %more = ExtUtils::PkgConfig->find('fuse3');
     assert {"pc:libasyncns", "pc:fuse3"} <= set(names) and "pc:Alien" not in names
 
 
+def test_a_name_that_perl_keeps_in_a_variable_is_read():
+    build = """my $PKG = 'libwebsockets';
+
+if (!ExtUtils::PkgConfig->exists($PKG)) {
+    die "Your pkg-config can't find $PKG; aborting\\n";
+}
+"""  # of Net::Libwebsockets 0.02
+    names = sources.names_of_source(_tar({"Net-Libwebsockets-0.02/Makefile.PL": build}))
+    assert "pc:libwebsockets" in names
+
+
+def test_an_alienfile_says_what_it_would_take_from_the_system():
+    build = """plugin 'PkgConfig' => (
+    pkg_name => 'sqlite3',
+    minimum_version => $min_target_version,
+);
+
+plugin 'Probe::CommandLine' => (
+  command  => 'sqlite3',
+  secondary => 1,  #  secondary to pkgconf probe
+);
+"""  # of Alien::sqlite 1.10
+    archive = _tar({"alienfile": build})
+    assert sources.asked_by_alien(archive) == ["pc:sqlite3", "bin:sqlite3"]
+    assert sources.asked_by_alien(b"not an archive") == []
+
+
 @pytest.mark.parametrize("data", [b"", b"PK\x03\x04 broken", b"not an archive", _tar(FILES)[:90]])
 def test_what_cannot_be_read_says_nothing(data):
     assert sources.names_of_source(data) == []

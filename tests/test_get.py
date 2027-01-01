@@ -75,6 +75,7 @@ class System:
                 "lacking_data": lambda packages: {},
                 "light": lambda packages: [],
                 "skips": lambda name: [],
+                "lack": lambda name: ([], {}),
                 "compiled_by_posit": lambda at, versions, r: set(),
                 **more,
             },
@@ -734,6 +735,23 @@ def test_what_its_tests_skip_without_is_installed_and_they_run_again(tmp_path):
     )
     assert runs == [False, True] and "libdbd-sqlite3-perl" in got.installed
     assert "  libdbd-sqlite3-perl: DBD::SQLite, for tests of cpan:Punk" in get.told(got)
+
+
+def test_what_a_part_of_a_module_wants_and_nothing_declares_is_brought(tmp_path):
+    offers = {"libanyevent-perl": "perl:AnyEvent", "libtry-tiny-perl": "perl:Try::Tiny"}
+    system = System(tmp_path, offers, builds=["cpan:Net::Libwebsockets"])
+
+    def lack(name):
+        wants = [] if "libtry-tiny-perl" in str(system.lines) else ["Try::Tiny"]
+        return wants, {"AnyEvent": "Net::Libwebsockets::Loop::AnyEvent"}
+
+    got = system.get("cpan:Net::Libwebsockets", lack=lack)
+    assert "libtry-tiny-perl" in got.installed and "libanyevent-perl" not in got.installed
+    assert (
+        "cpan:Net::Libwebsockets wants Try::Tiny and does not declare it: it is here now; it has"
+        " parts for what is not here, `pkgpls get cpan:` brings it:"
+        " Net::Libwebsockets::Loop::AnyEvent with AnyEvent"
+    ) in get.told(got)
 
 
 def test_small_data_that_a_library_recommends_is_installed(tmp_path):

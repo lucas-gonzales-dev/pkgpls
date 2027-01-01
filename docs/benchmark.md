@@ -818,6 +818,21 @@ version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and
 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. Net::Libwebsockets loads, and its client does not: it wants
 X::Tiny, and a loop of AnyEvent or IO::Async, and declares neither. That was seen while the checks were written, on a system made by hand, and pkgpls was not changed for it.
 
+The result, on 2027-01-01, two rounds, seconds until the agent said that it had ended. **The goal was met by one of the four, gpt-6-luna. Claude Haiku 5.5 lost it on what works, Claude Sonnet 5.6 on cost, and gpt-6.3-astra on time.**
+
+| Model | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Work, of 6 | With it | Goal |
+|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | $0.031 + $0.025 | $0.024 + $0.009 | -41% | 502 + 407 | 344 + 262 | -33.3% | 6 + 6 | 6 + 5 | lost |
+| Claude Sonnet 5.6 | $0.276 + $0.285 | $0.191 + $0.193 | -32% | 788 + 810 | 323 + 281 | -62.2% | 6 + 6 | 6 + 6 | lost |
+| gpt-6-luna | $0.032 + $0.023 | $0.007 + $0.012 | -66% | 333 + 304 | 254 + 276 | -16.8% | 5 + 5 | 5 + 5 | met |
+| gpt-6.3-astra | $0.490 + $0.474 | $0.415 + $0.506 | -4% | 115 + 165 | 200 + 167 | +31.1% | 6 + 6 | 6 + 6 | lost |
+
+- What did not work, in the five runs that have 5 of 6, is always the client of Net::Libwebsockets. In the second round of Haiku with pkgpls, `get` had said that the project loads, and the agent stopped there. Alone it found in both rounds what was missing. Here pkgpls made the result worse (demand 141).
+- `get` took from 173 to 200 s in the seven rounds that used it. Most of it was SQLite, downloaded and compiled for Alien::sqlite, which takes that of the system if it is there, and `get` did not see that it asks for it (demand 142).
+- In four of those seven `get` did not build Net::Libwebsockets, for it did not see that it asks for libwebsockets, and each agent repaired that by hand.
+- gpt-6.3-astra did not use `get` in the second round, though the offer no longer contradicted itself. So that was not the reason (demand 139).
+- The network failed one look at it, at 10:26:53, during the second round of Sonnet without pkgpls. The command that was running took 621 s, and its like in the first round 623 s, so the round was kept.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

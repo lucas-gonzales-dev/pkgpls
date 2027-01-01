@@ -62,6 +62,19 @@ _ASKED_BY_VARIABLE = re.compile(r"\bPKGConfig\.have_package\(?\s*([a-z_]\w{0,40}
 _ASKED_BY_PERL = re.compile(
     r"(?:->\s*use_pkgconfig|\bPkgConfig->\w+)\(\s*['\"]([A-Za-z][\w+.-]{0,59})['\"]"
 )
+# Net::Libwebsockets: my $PKG = 'libwebsockets'; and then ExtUtils::PkgConfig->exists($PKG)
+_ASKED_BY_SCALAR = re.compile(r"\bPkgConfig->\w+\(\s*\$([A-Za-z_]\w{0,40})\b")
+# The alienfile of Alien::sqlite: plugin 'PkgConfig' => ( pkg_name => 'sqlite3', ...), and then
+# plugin 'Probe::CommandLine' => ( command => 'sqlite3', ...). Without both of them there it
+# downloads SQLite and compiles it, for 100 s
+_OF_ALIEN = re.compile(
+    r"\bplugin\s*\(?\s*['\"]PkgConfig['\"]\s*(?:=>|,)\s*\(?\s*(?:pkg_name\s*=>\s*)?"
+    r"(\[[^\]]{1,200}\]|['\"][\w+.-]{1,60}['\"])"
+)
+_RUN_BY_ALIEN = re.compile(
+    r"\bplugin\s*\(?\s*['\"]Probe::CommandLine['\"]\s*(?:=>|,)\s*\(?\s*command\s*=>\s*"
+    r"['\"]([\w+.-]{1,40})['\"]"
+)
 # X11::Xlib: check_lib_or_exit( lib => 'X11', header => [...] ), with Devel::CheckLib
 _LIB_BY_PERL = re.compile(r"\blibs?\s*=>\s*(\[[^\]]{1,200}\]|['\"][\w+.-]{1,40}['\"])")
 _LINKED_BY_OTHERS = re.compile(
@@ -360,6 +373,22 @@ def description_of(archive: bytes) -> str:
     return ""
 
 
+def asked_by_alien(archive: bytes) -> list[str]:
+    """The library and the programs that an Alien takes from the system, if all are there."""
+    names: dict[str, None] = {}
+    try:
+        for name, read in _members(archive):
+            if PurePosixPath(name).parts[1:] == ("alienfile",):
+                text = read().decode(errors="replace")
+                for words in _OF_ALIEN.findall(text):
+                    found = re.findall(r"['\"]([A-Za-z][\w+.-]{0,59})['\"]", words)
+                    names |= {f"pc:{module}": None for module in found}
+                names |= {f"bin:{program}": None for program in _RUN_BY_ALIEN.findall(text)}
+    except _UNREADABLE:
+        pass
+    return list(names)
+
+
 def names_of_source(archive: bytes) -> list[str]:
     """zlib.h, pc:libpq, cmake:OpenSSL, -lpq: in the words survey.provider takes; and crate:x."""
     try:
@@ -409,6 +438,11 @@ def names_of_source(archive: bytes) -> list[str]:
             for library, module in _ASKED_BY_RUBY.findall(text):
                 names[f"-l{library}" if library else f"pc:{module}"] = None
             names |= {f"pc:{name}": None for name in _ASKED_BY_PERL.findall(text)}
+            for variable in dict.fromkeys(_ASKED_BY_SCALAR.findall(text)):
+                value = (
+                    rf"^\s*(?:my|our)\s+\${variable}\s*=\s*['\"]([A-Za-z][\w+.-]{{0,59}})['\"]\s*;"
+                )
+                names |= {f"pc:{module}": None for module in re.findall(value, text, re.M)}
             if "CheckLib" in text:
                 for words in _LIB_BY_PERL.findall(text):
                     found = re.findall(r"['\"]([A-Za-z][\w+.-]{0,39})['\"]", words)

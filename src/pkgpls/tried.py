@@ -317,13 +317,51 @@ def _tested(built: Path, name: str) -> str:
     return f"{passed} of the {len(files)} files of its own tests ran and pass{rest}"
 
 
-def _built_at(module: str) -> Path | None:
+def _built_at(module: str, *, with_tests: bool = True) -> Path | None:
     """Where cpanm built it just now."""
     file = f"{module.replace('::', '/')}.pm"
     for folder in sorted((Path.home() / ".cpanm/work").glob("*/*/"), reverse=True):
-        if (folder / "blib/lib" / file).exists() and (folder / "t").is_dir():
+        if (folder / "blib/lib" / file).exists() and (not with_tests or (folder / "t").is_dir()):
             return folder
     return None
+
+
+_LOADS_EACH = """for my $file (@ARGV) { eval { local $SIG{ALRM} = sub { die "slow\n" };
+alarm 5; require $file; 1 } or print "pkgpls-stops $file: $@\n"; alarm 0 }"""
+_NOT_THERE = re.compile(
+    r"^(?:pkgpls-stops \S+: )?Can't locate \S+ in @INC "
+    r"\(you may need to install the ([\w:]+) module\).*?"
+    # `use parent qw( X::Tiny );`: it is parent.pm that did not find it, for the one after it
+    r" at (?:\S+/(?:parent|base)\.pm line \d+\.\nBEGIN failed--compilation aborted at )?"
+    r"(\S+\.pm) line \d+\.$",
+    re.M,
+)
+MAX_PARTS = 80
+
+
+def parts_lack(name: str) -> tuple[list[str], dict[str, str]]:
+    """What the other modules of a distribution of CPAN want, and is not here. Net::Libwebsockets
+    loads, and its client does not: it wants X::Tiny, declared nowhere. First what they cannot do
+    without, and then what is a choice, with the module for it: Loop/AnyEvent.pm wants AnyEvent."""
+    if not (built := _built_at(name, with_tests=False)):  # Net::Libwebsockets brings no test
+        return [], {}
+    at = built / "blib/lib"
+    files = sorted(str(file.relative_to(at)) for file in at.rglob("*.pm"))[:MAX_PARTS]
+    _, said = _said(["perl", "-e", _LOADS_EACH, *files], name, "/", MAX_TESTS)
+    wanted: dict[str, None] = {}
+    choices: dict[str, str] = {}
+    for module, file in _NOT_THERE.findall(said):
+        own = next((one for one in files if file.endswith("/" + one)), "")
+        if not own or module.startswith(("Win32", "Mac::")):
+            continue  # another project wants it, or another system has it
+        # Loop/IOAsync.pm wants IO::Async::Handle
+        squeezed, part = module.replace("::", "").lower(), Path(own).stem.lower()
+        named = len(part) >= 4 and squeezed.startswith(part)
+        if named or squeezed in own.replace("/", "").lower():
+            choices[module] = own.removesuffix(".pm").replace("/", "::")
+        else:
+            wanted[module] = None
+    return [module for module in wanted if module not in choices], choices
 
 
 def manual(kind: str, name: str) -> str:

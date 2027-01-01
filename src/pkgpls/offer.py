@@ -112,11 +112,10 @@ def early(names: Sequence[str]) -> str:
 
 
 # In set 20 gpt-6.3-astra read what `get` does, did all by hand, and spent twice what it had spent
-# with it. Only what docs/benchmark.md has, and the worst of it too: sets 19 to 21, in the sums
+# with it. Only what docs/benchmark.md has, and the worst of it too: sets 19 to 22, in the sums
 MEASURED = (
-    "In the last three sets measured, eighteen projects and four models, each against itself"
-    " without pkgpls, the cost in tokens was 22% to 88% lower, and all worked in every run that"
-    " had it."
+    "In the last four sets measured, twenty-four projects and four models, each against itself"
+    " without pkgpls, the cost in tokens was 4% to 88% lower."
 )
 # Sonnet 5.6 looked at the command, saw that it can use Posit, which its user had not named, and
 # built all by hand. Who is offered a command that nobody asked for must know where it takes things

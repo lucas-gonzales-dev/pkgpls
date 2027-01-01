@@ -163,6 +163,8 @@ def test_projects_that_name_the_software_and_no_file() -> None:
         " proper directory,\nfor instance, /opt/local.\n"
     )
     assert errors_in(eav, probes=False) == ["libidn2.pc"]
+    sockets = "Your pkg-config can\u2019t find libwebsockets; aborting \u2026\n"
+    assert errors_in(sockets, probes=False) == ["libwebsockets.pc"]
     prolog = "RuntimeError: Failed to find SWI-Prolog components\n"
     assert errors_in(prolog, probes=False) == ["bin:swipl"]
 

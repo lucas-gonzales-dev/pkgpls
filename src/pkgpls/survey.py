@@ -289,6 +289,8 @@ _ERRORS: list[tuple[re.Pattern[str], str | Callable[[str], str]]] = [
             "cmake:{}",
         ),
         (rf"Configuration failed because ({_MODULE}) was not found", _r_missing),  # R packages
+        # Net::Libwebsockets
+        (rf"Your pkg-config can.t find ({_MODULE}); aborting", "{}.pc"),
         (rf"pkg-config knows about ({_MODULE})\.\.\. no", "{}.pc"),  # R and autoconf scripts
         # A program, not a library: protoc, h5cc, dot
         (rf"\b(?:ba|da|z)?sh: (?:\w+ )?(?:\d+: )?({_PROGRAM}): (?:command )?not found", "bin:{}"),

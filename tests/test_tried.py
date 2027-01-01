@@ -330,3 +330,27 @@ def test_what_a_gem_uses_of_ruby_and_never_loads_is_said(monkeypatch):
     got = tried.undeclared("git_miner")
     assert got.startswith("uses Logger of Ruby in git_miner.rb") and "RUBYOPT='-rlogger'" in got
     assert got.endswith("--no-install-recommends git") and "echo" not in got
+
+
+def test_every_module_of_a_distribution_is_loaded(monkeypatch, tmp_path):
+    built = tmp_path / ".cpanm/work/1/Net-Libwebsockets-0.02"
+    own = built / "blib/lib/Net/Libwebsockets"
+    (own / "Loop").mkdir(parents=True)
+    (own / "X.pm").write_text(
+        "package Net::Libwebsockets::X;\nuse parent qw( X::NotThere::Tiny );\n1;\n"
+    )
+    (own / "Client.pm").write_text(
+        "package Net::Libwebsockets::Client;\nuse Net::Libwebsockets::X;\n1;\n"
+    )
+    (own / "Loop/NotThereEvent.pm").write_text("use NotThere::Event;\n1;\n")
+    (own / "Loop/NotThereIO.pm").write_text("use NotThere::IO::Handle;\n1;\n")
+    own.with_suffix(".pm").write_text("package Net::Libwebsockets;\n1;\n")
+    monkeypatch.setattr(tried.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("PERL5LIB", str(built / "blib/lib"))
+    assert tried.parts_lack("Net::Libwebsockets") == (
+        ["X::NotThere::Tiny"],
+        {
+            "NotThere::Event": "Net::Libwebsockets::Loop::NotThereEvent",
+            "NotThere::IO::Handle": "Net::Libwebsockets::Loop::NotThereIO",
+        },
+    )

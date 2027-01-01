@@ -48,6 +48,7 @@ from .tried import (
     how_to_use,
     of_screen,
     of_server,
+    parts_lack,
     skipped_for,
     tried,
     undeclared,
@@ -64,6 +65,7 @@ _NAMES = {
     "gem": re.compile(r"[A-Za-z0-9][\w.-]*"),
     "pypi": re.compile(r"[A-Za-z0-9](?:[\w.-]*[A-Za-z0-9])?"),
 }
+MAX_PARTS_WANT = 4
 _PROGRAMS = {"cran": "Rscript", "cpan": "perl", "gem": "ruby", "pypi": "python3"}
 _INSTALLERS = {"cran": ("bin:Rscript",), "cpan": ("bin:cpanm",), "gem": ("bin:gem",), "pypi": ()}
 _COMPILERS = ("bin:gcc", "bin:g++", "bin:make", "bin:pkg-config")
@@ -276,6 +278,7 @@ def get(
     lacking_data: Callable[[Iterable[str]], dict[str, str]] = left_out,
     light: Callable[[Iterable[str]], list[str]] = small,
     skips: Callable[[str], list[str]] = skipped_for,
+    lack: Callable[[str], tuple[list[str], dict[str, str]]] = parts_lack,
     no_posit: bool = False,
     cache: Path | None = None,  # of what other runs compiled
     progress: IO[str] | None = None,
@@ -565,7 +568,38 @@ def get(
             one.tried = "" if one.lacks else use(one.kind, one.name)
             one.manual = "" if one.tried else learn(one.kind, one.name)
             one.usage = [] if one.lacks else show(one.kind, one.name)
-            one.calls = owes(one.name) if one.kind == "gem" and not one.lacks else ""
+            if one.kind == "gem" and not one.lacks:
+                one.calls = owes(one.name)
+
+        def with_all_parts(one: Wanted) -> None:
+            """Brings what the other modules of it want and nothing declares."""
+            brought: list[str] = []
+            for _ in range(3):  # what comes can show the next one
+                wants, choices = lack(one.name)
+                wants = [name for name in wants if name not in brought][:MAX_PARTS_WANT]
+                if not wants:
+                    break
+                named = {name: provider(f"perl:{name}", distro) for name in wants}
+                here = install(named.values())
+                if rest := [name for name in wants if named[name] not in here]:
+                    say(progress, f"from CPAN, for {one}: {' '.join(rest)}")
+                    make(building("cpan", rest))
+                brought += wants
+            else:
+                wants, choices = lack(one.name)
+            left = [name for name in brought if name in wants]
+            came = [name for name in brought if name not in wants]
+            said = []
+            if came:
+                said.append(f"wants {' '.join(came)} and does not declare it: it is here now")
+            if left:
+                said.append(f"wants {' '.join(left)}, that could not be installed")
+            if choices:
+                every = ", ".join(f"{part} with {name}" for name, part in choices.items())
+                said.append(
+                    f"has parts for what is not here, `pkgpls get cpan:` brings it: {every}"
+                )
+            one.calls = "; it ".join(said)
 
         def these_first(ones: Sequence[Wanted]) -> Future[bytes]:
             """What takes the longest to compile has its packages installed first, and compiles
@@ -828,6 +862,10 @@ def get(
                 one for one in wanted if one.origin.partition(", an older")[0] in KINDS.values()
             ]
             keep_all(cache, ones)
+        with got.timed("loading every module"):
+            for one in wanted:
+                if one.kind == "cpan" and not one.error:
+                    with_all_parts(one)
         with got.timed("trying them"), ThreadPoolExecutor(TRIES_AT_ONCE) as pool:
             list(pool.map(tries, [one for one in wanted if not one.error and not one.tried]))
             # Five models installed DBD::SQLite by hand, to run the tests that skip without it
