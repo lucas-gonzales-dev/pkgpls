@@ -753,6 +753,22 @@ the same goal: for the sum of two rounds with one version, as many projects that
 gpt-6.3-astra, less time than alone. Gtk2::TrayIcon is checked without a screen, and
 rubygems.org has rapidyaml_rb compiled, so it is an easy one for both sides.
 
+The result, on 2027-01-01, two rounds, seconds until the agent said that it had ended. All six worked in each of the 16 runs. **The goal, that is of time, was met by Claude Sonnet 5.6 and lost by the other three. All four spent less, for the same work.**
+
+| Model | Without pkgpls | With it | Time | Tokens read | Cost | Goal |
+|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 652 + 556 | 288 + 276 | -53.3% | -69% | $0.052 to $0.022 (-58%) | lost |
+| Claude Sonnet 5.6 | 1501, stopped + 489 | 253 + 275 | -73.5% | -63%, second round | $0.269 to $0.115 (-57%), second round | met |
+| gpt-6-luna | 507 + 642 | 331 + 305 | -44.6% | -92% | $0.129 to $0.016 (-88%) | lost |
+| gpt-6.3-astra | 254 + 232 | 248 + 255 | +3.5% | -56% | $1.376 to $0.660 (-52%) | lost |
+
+- The cost of Claude is what Claude Code says. That of the GPT models is worked out from their tokens and the standard prices of OpenAI for a short context, read on 2027-01-01, with what came from the cache at its own price. In the same way, in set 18 gpt-6-luna spent 63% less, $0.044 to $0.016, and gpt-6.3-astra 12% more, $1.27 to $1.43.
+- Sonnet alone met the limit of 1500 s in the first round. All six worked by then, and it was still trying the tray icon on a virtual screen. It was stopped before it could say its cost, so its cost and tokens here are those of the second round. In that round alone its time fell by 43.8%.
+- gpt-6.3-astra used `get` in both rounds, which it did not in set 18, and it had no gain in time: the command took 216 s in the first round, about as long as its whole work alone.
+- `get` took over 200 s here, and 80 to 90 in set 18. Gtk2 of Perl, that Gtk2::TrayIcon wants, is not in Debian 13, and is compiled.
+- The report of `get` said that vcfppR was incomplete, only because R had no codetools, a package that R recommends, and so did not try it (demand 136). In all eight runs with pkgpls the agent then worked out by itself how vcfppR is used, in three to seven commands, and in seven of them it installed codetools.
+- In all eight runs with pkgpls the agent installed a virtual screen to try Gtk2::TrayIcon (demand 137).
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

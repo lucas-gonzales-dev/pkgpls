@@ -406,6 +406,26 @@ def of_server(name: str, *, was_tried: bool) -> str:
     return ""
 
 
+_OF_WINDOWS = re.compile(r"(?:Gtk[23]?|Gnome2|Tk|Wx|X11)(?:::|$)")
+_OPENS = re.compile(r"\bGtk\d?(?:->|\.)init\b|\bMainWindow->new|\bTkRoot\.new|\bXOpenDisplay\b")
+
+
+def of_screen(kind: str, name: str, usage: Sequence[str]) -> str:
+    """What opens a window, where there is no screen. In set 19 each of eight agents installed a
+    virtual one for Gtk2::TrayIcon, and wrote its own test, in one to four commands."""
+    opens = (kind == "cpan" and _OF_WINDOWS.match(name)) or _OPENS.search("\n".join(usage))
+    if not opens or os.environ.get("DISPLAY") or not shutil.which("apt-get"):
+        return ""
+    built = _built_at(name) if kind == "cpan" else None
+    own = built and any((built / "t").glob("*.t"))
+    return (
+        "opens a window, and there is no screen here. To try it on a virtual one"
+        + (", with its own tests" if own else "")
+        + f", in a single command: {_INSTALLS} xvfb xauth >/dev/null; "
+        + (f"cd {built} && xvfb-run -a prove -b t" if own else "xvfb-run -a YOUR TEST")
+    )
+
+
 def undeclared(name: str) -> str:
     """scout_apm 7.1.1 loads, and stops in plain Ruby when it is used. In set 18 five models found
     that out by hand, and two of them looked for an older release for minutes."""

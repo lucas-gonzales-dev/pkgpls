@@ -300,3 +300,19 @@ def test_what_a_gem_uses_of_activesupport_and_does_not_declare_is_said(monkeypat
     monkeypatch.setattr(tried, "_said", lambda argv, name, folder: (0, said))
     got = tried.undeclared("scout_apm")
     assert (told in got and "pkgpls get gem:activesupport" in got) if told else got == ""
+
+
+def test_what_opens_a_window_is_said_with_the_command_that_tries_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(tried.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(tried, "_built_at", lambda module: tmp_path)
+    monkeypatch.delenv("DISPLAY", raising=False)
+    said = tried.of_screen("cpan", "Gtk2::TrayIcon", ["Gtk2->init;"])
+    assert said.endswith("xvfb xauth >/dev/null; xvfb-run -a YOUR TEST")
+    (tmp_path / "t").mkdir()
+    (tmp_path / "t/load.t").write_text("")
+    said = tried.of_screen("cpan", "Gtk2::TrayIcon", [])
+    assert said.endswith(f"cd {tmp_path} && xvfb-run -a prove -b t")
+    assert "YOUR TEST" in tried.of_screen("gem", "gtk2", ["Gtk.init"])
+    assert not tried.of_screen("cpan", "Context::Vars", ["use Context::Vars;"])
+    monkeypatch.setenv("DISPLAY", ":0")
+    assert not tried.of_screen("cpan", "Gtk2::TrayIcon", ["Gtk2->init;"])

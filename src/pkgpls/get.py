@@ -43,7 +43,16 @@ from .runner import (
 )
 from .sources import COMPILED, TAKES_SYSTEM
 from .survey import names_in, one_of_each, provider
-from .tried import RUBY_LOADS, how_to_use, of_server, skipped_for, tried, undeclared, usage
+from .tried import (
+    RUBY_LOADS,
+    how_to_use,
+    of_screen,
+    of_server,
+    skipped_for,
+    tried,
+    undeclared,
+    usage,
+)
 from .turns import WAIT
 from .upstream import CRAN, Source, packages_for, read_all
 from .verify import OFFICIAL, Check, one_index, verify
@@ -208,8 +217,15 @@ _LACKS = re.compile(
 )
 
 
+# R says it of each class with methods where it has no codetools, which only checks the code of
+# whoever writes one. In set 19 vcfppR was left untried for it, and seven agents of eight brought it
+_OF_CODETOOLS = re.compile(r"^.*recommended package .codetools. not available.*$", re.M)
+_WITH_R = {"r-base-core": "r-cran-codetools"}
+
+
 def lacks(said: str) -> str:
-    return found[0].strip()[:300] if (found := _LACKS.search(said)) else ""
+    found = _LACKS.search(_OF_CODETOOLS.sub("", said))
+    return found[0].strip()[:300] if found else ""
 
 
 def _load(wanted: Wanted, python: str) -> tuple[str, str]:
@@ -305,6 +321,11 @@ def get(
             """Those of them that are here afterwards."""
             since = time.time()
             asked = sorted({p for p in packages if p})
+            for beside in [_WITH_R[p] for p in asked if p in _WITH_R]:
+                asked.append(beside)
+                got.why[beside] = (
+                    "R says of many packages that it is not there, and is quiet with it"
+                )
             if not asked:
                 return set()
             checks = look_up(asked)
@@ -993,6 +1014,11 @@ def told(got: Got) -> list[str]:
         f"{one} {says}"
         for one in got.wanted
         if not one.error and (says := of_server(one.name, was_tried=bool(one.tried)))
+    ]
+    lines += [
+        f"{one} {says}"
+        for one in got.wanted
+        if not (one.error or one.tried) and (says := of_screen(one.kind, one.name, one.usage))
     ]
     lines += [f"{one} {one.calls}" for one in got.wanted if one.calls and not one.error]
     lines += [f"{one} is incomplete, it says: {one.lacks}" for one in got.wanted if one.lacks]

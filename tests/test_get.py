@@ -791,3 +791,18 @@ def test_the_report_says_what_is_left_to_try(tmp_path):
     system = System(tmp_path, {}, builds=["cran:fw", "gem:own"])
     got = system.get("cran:fw", "gem:own", use=lambda kind, name: says[name])
     assert not any("left to try" in line for line in get.told(got))
+
+
+def test_r_without_codetools_is_not_an_incomplete_package():
+    # vcfppR 0.8.4, in Debian 13
+    said = (
+        "code for methods in class \u201cRcpp_vcfreader\u201d was not checked for suspicious field"
+        " assignments (recommended package \u2018codetools\u2019 not available?)\n"
+    )
+    assert get.lacks(said) == ""
+    assert get.lacks(said + "installed without its engine") == "installed without its engine"
+
+
+def test_codetools_comes_with_r(tmp_path):
+    system = System(tmp_path, {"r-cran-rcurl": "cran:RCurl", "r-cran-codetools": "cran:codetools"})
+    assert "r-cran-codetools" in system.get("cran:RCurl").installed
