@@ -883,6 +883,21 @@ The first run, of gpt-6-luna without pkgpls, is void, and is done again. It comp
 waited for its disk for 37 minutes, the connection of the agent to its model too. And the limit of 1500 s did not end it, for codex ignored the signal; since then it is ended by
 force 20 s later, on both sides. It had three of the six at work. To leave it out is not in favour of pkgpls. Written before the other runs: if the same happens again, it counts.
 
+The result, on 2027-01-01, two rounds, seconds until the agent said that it had ended. With pkgpls all six worked in each of the 8 runs; without it, in 4 of 8. **The goal was met by Claude Sonnet 5.6 and gpt-6.3-astra. Claude Haiku 5.5 and gpt-6-luna made more projects work, in a tenth of the time, but their cost cannot be compared: without pkgpls both were stopped at the limit in both rounds, and did not say it. So the goal is not counted as met by them.**
+
+| Model | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Work without | With it | Goal |
+|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | not said | $0.008 + $0.006 | not known | 1520 + 1520, stopped | 157 + 112 | -91.2% | 5 + 5 | 6 + 6 | not known |
+| Claude Sonnet 5.6 | $0.294 + $0.355 | $0.178 + $0.114 | -55% | 1075 + 1027 | 197 + 130 | -84.4% | 6 + 6 | 6 + 6 | met |
+| gpt-6-luna | not said | $0.005 + $0.002 | not known | 1521 + 1521, stopped | 195 + 101 | -90.3% | 3 + 3 | 6 + 6 | not known |
+| gpt-6.3-astra | $0.433 + $0.390 | $0.172 + $0.374 | -34% | 132 + 159 | 113 + 137 | -14.1% | 6 + 6 | 6 + 6 | met |
+
+- What was missing without pkgpls was GPBayes, whose C++ takes long and much memory to compile, and with gpt-6-luna the two others of R too, that it had asked for in the same command. In its first round it compiled two files at the same time, as in the void run, and this time it counts. `get` took the three of R compiled from Posit. An agent can do that by itself, and none of the eight runs without pkgpls did.
+- `get` had all six ready at the first try in the seven rounds that used it, in 67 to 79 s.
+- gpt-6.3-astra did all by hand in the second round, and it cost 4% less than without pkgpls. With `get`, in the first, it was 60% lower (demand 139).
+
+**By round, sets 19 to 25.** The sums above mix the rounds in which an agent used `get` with those in which it read of it and did all by hand. Apart, where both sides said their cost: with `get`, 43 rounds, and the cost was lower in 40, the same in one, and higher in two, by 16% and 46%. gpt-6.3-astra used it in 8 of 14: 15% to 61% lower in each of the 8, 49% in their sum. In the 6 that it did by hand, 1% lower in the sum. This was split after the results were seen, and the agent chose in which rounds to use it, so it is a description and not a test.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
