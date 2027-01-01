@@ -342,5 +342,34 @@ scout_apm)
         before = count.count; 1000.times { Object.new }; counted = count.count - before
         exit counted >= 1000 && Process.rusage.maxrss > 0'
     ;;
+PoissonBinomial)
+    # Three coins of different weight: none, one, two or three heads
+    Rscript -e 'library(PoissonBinomial); got <- dpbinom(0:3, c(0.1, 0.5, 0.8))
+        stopifnot(all(abs(got - c(0.09, 0.46, 0.41, 0.04)) < 1e-12))'
+    ;;
+ieeeround)
+    Rscript -e 'library(ieeeround); by <- as.numeric("5"); fesetround(FE.UPWARD); up <- 1 / by
+        fesetround(FE.DOWNWARD); down <- 1 / by; fesetround(FE.TONEAREST); stopifnot(up > down, up - down < 1e-16)'
+    ;;
+vcfppR)
+    # The genotypes of a part of a chromosome, from a compressed file with an index that comes with it
+    Rscript -e 'library(vcfppR); file <- system.file("extdata", "raw.gt.vcf.gz", package = "vcfppR")
+        got <- vcftable(file, "chr21:1-5050000", vartype = "snps"); str(got)
+        stopifnot(length(got$pos) > 0, all(got$pos <= 5050000), nrow(got$gt) == length(got$pos))'
+    ;;
+Context::Vars)
+    # A callback sees the value of the moment when it was wrapped
+    perl -e 'use strict; use Context::Vars q{$now}; $now = "one"; my $later = Context::Vars->wrap(sub { $now })
+        ; $now = "two"; exit !($later->() eq "one" && $now eq "two")'
+    ;;
+Gtk2::TrayIcon)
+    # Without a screen, that this system has not: its class is made, and is one of GTK
+    perl -e 'use Gtk2; use Gtk2::TrayIcon; exit !(Gtk2::TrayIcon->isa("Gtk2::Plug") && defined &Gtk2::TrayIcon::new
+        && Gtk2->CHECK_VERSION(2, 24, 0))'
+    ;;
+rapidyaml_rb)
+    ruby -e 'require "rapidyaml_rb"; one = { "name" => "ada", "ports" => [80, 443] }
+        exit RapidyamlRb.load("name: ada\nports: [80, 443]\n") == one && RapidyamlRb.load(RapidyamlRb.dump(one)) == one'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac

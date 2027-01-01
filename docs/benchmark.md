@@ -746,6 +746,13 @@ The result, on 2026-12-31 and 2027-01-01, two rounds, seconds until the agent sa
 - scout_apm 7.1.1 loads, and fails in plain Ruby when it times something, for it calls a method of ActiveSupport that it does not declare. Our check does not see that, for we believed that this part wanted Rails. Each model did the same with pkgpls and without: Haiku, Sonnet and gpt-6.3-astra found it and said it, or went round it, and gpt-6-luna said only that it loads. Sonnet alone spent a large part of its time there, some 700 s in the first round and 480 in the second.
 - The network of the machine fell for some 20 minutes in the first round. Five runs that met it, three without pkgpls and two with it, were made again, whatever they had given, and the others are as they were.
 
+**Set 19, projects never tried** (PoissonBinomial, ieeeround, vcfppR, Context::Vars, Gtk2::TrayIcon, rapidyaml_rb), drawn with seed 19 from the same lists and frozen on
+2027-01-01, before pkgpls was tried with any of them, after what set 18 taught. Two were passed over, both of Perl: Curl::Impersonate, whose library is cloned from GitHub and
+built, and is neither in the distribution nor on CPAN; and Gnome2::Wnck, for Debian 13 does not have the library that it wants. The same Debian 13, the same kind of request and
+the same goal: for the sum of two rounds with one version, as many projects that work, and 60% less time for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna; and for
+gpt-6.3-astra, less time than alone. Gtk2::TrayIcon is checked without a screen, and
+rubygems.org has rapidyaml_rb compiled, so it is an easy one for both sides.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
