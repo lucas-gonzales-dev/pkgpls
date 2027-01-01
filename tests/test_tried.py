@@ -286,3 +286,17 @@ def test_of_several_readmes_it_is_not_the_one_in_html(tmp_path):
     code = f"S = Struct.new(:version, :gem_dir); {found}; {tried._RUBY_SAYS}"
     said = subprocess.run(["ruby", "-e", code, str(tmp_path)], capture_output=True, text=True)
     assert said.stdout == str(tmp_path / "README.md"), said.stderr
+
+
+@pytest.mark.parametrize(
+    ("said", "told"),
+    [
+        ("version 7.1.1\npkgpls-calls 1 scout_apm/sampling.rb\n", "in scout_apm/sampling.rb, and"),
+        ("pkgpls-calls 3 a.rb\n", "in a.rb and 2 more files, and"),
+        ("version 7.1.1\n", ""),
+    ],
+)
+def test_what_a_gem_uses_of_activesupport_and_does_not_declare_is_said(monkeypatch, said, told):
+    monkeypatch.setattr(tried, "_said", lambda argv, name, folder: (0, said))
+    got = tried.undeclared("scout_apm")
+    assert (told in got and "pkgpls get gem:activesupport" in got) if told else got == ""

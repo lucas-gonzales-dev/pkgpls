@@ -43,7 +43,7 @@ from .runner import (
 )
 from .sources import COMPILED, TAKES_SYSTEM
 from .survey import names_in, one_of_each, provider
-from .tried import RUBY_LOADS, how_to_use, of_server, skipped_for, tried, usage
+from .tried import RUBY_LOADS, how_to_use, of_server, skipped_for, tried, undeclared, usage
 from .turns import WAIT
 from .upstream import CRAN, Source, packages_for, read_all
 from .verify import OFFICIAL, Check, one_index, verify
@@ -130,6 +130,7 @@ class Wanted:
     tried: str = ""  # what of its own was run, and how it ended
     usage: list[str] = field(default_factory=list)  # a few lines of its own manual
     manual: str = ""  # the file that says how it is used, of one that brings nothing to run
+    calls: str = ""  # what it uses of another project, and does not declare
 
     def __str__(self) -> str:
         return f"{self.kind}:{self.name}"
@@ -252,6 +253,7 @@ def get(
     use: Callable[[str, str], str] = tried,
     learn: Callable[[str, str], str] = how_to_use,
     show: Callable[[str, str], list[str]] = usage,
+    owes: Callable[[str], str] = undeclared,
     tree: Callable[..., dict[str, set[str]]] = cpan.graph,
     past: Callable[[str, str, str], Older | None] = older,
     compiled_by_posit: Callable[[str, Mapping[str, str], str], set[str]] = posit.compiled,
@@ -542,6 +544,7 @@ def get(
             one.tried = "" if one.lacks else use(one.kind, one.name)
             one.manual = "" if one.tried else learn(one.kind, one.name)
             one.usage = [] if one.lacks else show(one.kind, one.name)
+            one.calls = owes(one.name) if one.kind == "gem" and not one.lacks else ""
 
         def these_first(ones: Sequence[Wanted]) -> Future[bytes]:
             """What takes the longest to compile has its packages installed first, and compiles
@@ -991,6 +994,7 @@ def told(got: Got) -> list[str]:
         for one in got.wanted
         if not one.error and (says := of_server(one.name, was_tried=bool(one.tried)))
     ]
+    lines += [f"{one} {one.calls}" for one in got.wanted if one.calls and not one.error]
     lines += [f"{one} is incomplete, it says: {one.lacks}" for one in got.wanted if one.lacks]
     if got.installed:
         lines.append(f"installed: {' '.join(dict.fromkeys(got.installed))}")

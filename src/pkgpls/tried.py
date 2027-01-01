@@ -104,6 +104,17 @@ end
 raise why unless found
 puts "version #{{s.version}}"
 """
+# After it: the files that call `blank?`, that only ActiveSupport gives, where nothing loaded it
+_RUBY_LACKS = r"""
+exit if "".respond_to?(:blank?)
+code = s.full_require_paths.flat_map do |d|
+  Dir[d + "/**/*.rb"].map { |f| [f[d.size + 1..], File.binread(f)] }
+end
+has = /def (self\.)?blank\?|^\s*require\s*\(?["']active_support/n
+exit if code.any? { |_, text| text =~ has }
+calls = code.select { |_, text| text =~ /^[^#\n]*[\w\])]\.blank\?/n }.map(&:first).sort
+puts "pkgpls-calls #{calls.size} #{calls.first}" if calls.any?
+"""
 # What it adds to Ruby, for a README that shows no use: the methods of its modules, four levels down
 _RUBY_HAS = """
 seen = []
@@ -393,6 +404,21 @@ def of_server(name: str, *, was_tried: bool) -> str:
                 f" If it is to be tried with one, in a single command: {how}"
             )
     return ""
+
+
+def undeclared(name: str) -> str:
+    """scout_apm 7.1.1 loads, and stops in plain Ruby when it is used. In set 18 five models found
+    that out by hand, and two of them looked for an older release for minutes."""
+    _, said = _said(["ruby", "-e", RUBY_LOADS.format(name) + _RUBY_LACKS], name, "/")
+    if not (found := re.search(r"^pkgpls-calls (\d+) (\S+)$", said, re.M)):
+        return ""
+    return (
+        f"calls `blank?` of ActiveSupport, in {found[2]}"
+        + (f" and {int(found[1]) - 1} more files" if int(found[1]) > 1 else "")
+        + ", and neither loads nor declares it: it stops there outside Rails. For plain Ruby,"
+        " `pkgpls get gem:activesupport`, and"
+        ' `require "active_support/core_ext/object/blank"` before it'
+    )
 
 
 def _gave(name: str) -> list[str]:
