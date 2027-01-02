@@ -969,6 +969,22 @@ time. A round in which a run ends without saying its cost is left out of the cos
 Seen while the checks were written, with all six built by hand, and nothing in pkgpls was changed for it: the gem that rubygems.org gives comes built, and looks for `libruby.so.3.3`, a name that Debian
 does not give to its library. So it says that it is installed, and does not load until it is compiled from its source. The checks pass 6 of 6 there, and 0 of 6 on the bare system.
 
+**Result: the four models met the goal.** All six worked in the sixteen runs, with pkgpls and without.
+
+| Model, sum of two rounds | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Goal |
+|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | $0.074 | $0.018 | **-76%** | 1624 | 503 | -69% | met |
+| gpt-6.3-astra | $1.263 | $0.513 | **-59%** | 444 | 474 | +7% | met |
+| gpt-6-luna | $0.044 | $0.019 | **-58%** | 1022 | 609 | -40% | met |
+| Claude Sonnet 5.6 | $0.533 | $0.288 | **-46%** | 1587 | 512 | -68% | met |
+
+- All four used `get` in both rounds, Sonnet as its second command and the others as their first. gpt-6.3-astra spends less than half, and is still not faster with pkgpls: it ties, within the 10% of the goal.
+- **`get` left one of the six undone in all eight runs**: the gem that comes built and does not load. Each model found it and compiled the gem by itself, which took gpt-6-luna some twelve commands, for the report
+  showed where the error was raised and not what it was (demand 152). `get` took 186 to 231 s.
+- The rounds vary: Sonnet with pkgpls cost $0.122 in one and $0.165 in the other, and Haiku without it took 703 s and 921 s.
+- The network did not answer one of our probes, which are 10 s apart, at 00:59:20, while gpt-6-luna ran with pkgpls in the first round. The run went on and is counted.
+- The projects are not those of set 27, so the better time of gpt-6.3-astra (+7%, and +24% there) is not all to be given to the builds that now share their places.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
