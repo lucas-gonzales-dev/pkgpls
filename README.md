@@ -207,7 +207,7 @@ Better still, ask before it breaks:
 pipx install pkgpls
 ```
 
-Python 3.10 or newer, no dependencies, about 10 MB. It works offline, because the package maps ship
+Python 3.10 or newer, no dependencies, about 15 MB. It works offline, because the package maps ship
 with it. For Claude Code, add the plugin too: see [With an AI agent](#with-an-ai-agent).
 
 ## Why
