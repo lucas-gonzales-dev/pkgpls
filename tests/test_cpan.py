@@ -5,7 +5,7 @@ from pkgpls.cpan import graph, in_order
 
 # distribution -> what it wants
 CPAN = {
-    "App": ["Fast", "JSON::Fast", "strict"],
+    "App": ["Fast", "JSON::Fast", "strict", "perl"],
     "Fast": ["Base"],
     "JSON-Fast": ["Base"],
     "Base": [],
@@ -39,6 +39,7 @@ def test_each_distribution_waits_only_for_what_it_needs():
         "Base": set(),
     }
     assert asked["Base"] == "1.2" and "Test::More" not in asked
+    assert "perl" not in asked  # no distribution to read: 20 MB, for almost every module
 
 
 def test_without_an_answer_cpanm_does_it_alone():

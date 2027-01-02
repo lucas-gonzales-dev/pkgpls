@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+`get` begins to install in half the time: it reads the sources while the package manager brings its index, asks MetaCPAN each thing
+once, and no longer brings in the source of Perl itself to read it. The tests of gems that ask for Coveralls run,
+and so do the examples of R that are marked as slow, where a package has no other.
+
 `get` is quicker where the newest release of a package of R does not build here: all that failed for a reason of its own goes back a
 release in one round. It installs the program that an Alien of CPAN looks for, as the cmake of Alien::cmake3, which else downloads it.
 Prima and its modules are loaded without a screen where there is none, and the report says how.

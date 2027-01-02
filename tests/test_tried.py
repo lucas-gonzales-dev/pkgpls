@@ -282,6 +282,30 @@ def test_a_gem_whose_tests_want_rspec_says_so(monkeypatch, tmp_path):
     assert tried._tested_gem("journal") == "" and tried.skipped_for("journal") == ["rspec"]
 
 
+@pytest.mark.skipif(not shutil.which("ruby"), reason="it runs Ruby")
+def test_what_measures_coverage_is_there_in_name_only():
+    # spec/helpers.rb of convolver-light 0.3.3, whose tests did not run for it
+    asks = "Coveralls.wear!; SimpleCov.formatter = Coveralls::SimpleCov::Formatter; print 'fine'"
+    done = subprocess.run(["ruby", "-e", tried._QUIET + asks], capture_output=True, text=True)
+    assert done.stdout == "fine", done.stderr
+
+
+@pytest.mark.parametrize(
+    ("module", "of_manuals"),
+    [
+        ("Test::Pod", True),
+        ("Test::Pod::Coverage", True),
+        ("Pod::Coverage", True),
+        ("Test::CPAN::Changes", True),
+        ("DBD::SQLite", False),
+        ("Test::Exception", False),
+        ("Podcast", False),
+    ],
+)
+def test_what_looks_at_manuals_is_not_brought_for_tests(module, of_manuals):
+    assert bool(tried._OF_MANUALS.match(module)) is of_manuals
+
+
 def test_a_readme_with_no_code_is_not_what_an_agent_is_sent_to(monkeypatch, tmp_path):
     readme = tmp_path / "README.md"
     monkeypatch.setattr(tried, "manual", lambda kind, name: str(readme))

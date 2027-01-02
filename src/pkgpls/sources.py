@@ -19,6 +19,7 @@ import zipfile
 import zlib
 from collections.abc import Callable, Iterable, Iterator
 from datetime import date
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 PYPI = "https://pypi.org/pypi/"
@@ -304,6 +305,17 @@ def fetched(url: str) -> bytes:
     with urllib.request.urlopen(url, timeout=TIMEOUT) as reply:  # noqa: S310 the two above, https
         data: bytes = reply.read(MAX_SOURCE + 1)
     return data
+
+
+@lru_cache(4 * 80)
+def _kept(url: str) -> bytes:
+    return fetched(url)
+
+
+def once(url: str) -> bytes:
+    """What MetaCPAN says of a module is asked two and three times in a `get`, a second for each:
+    for its source, for what it brings, and for what is left of that after an install."""
+    return _kept(url) if url.startswith("https://fastapi.metacpan.org/") else fetched(url)
 
 
 OLD_CYTHON = "c-of-cython-0"  # it comes with C that an old Cython wrote, and with its .pyx

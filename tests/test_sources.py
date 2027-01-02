@@ -144,6 +144,18 @@ def test_what_cannot_be_read_says_nothing(data):
     assert sources.names_of_source(data) == []
 
 
+def test_metacpan_is_asked_once_and_archives_are_not_kept(monkeypatch):
+    asked = []
+    monkeypatch.setattr(sources, "fetched", lambda url: asked.append(url) or b"x")
+    about, archive = (
+        "https://fastapi.metacpan.org/v1/release/X-Y",
+        "https://cpan.metacpan.org/X.tgz",
+    )
+    for _ in range(2):
+        assert sources.once(about) == sources.once(archive) == b"x"
+    assert asked == [about, archive, archive]
+
+
 def test_only_the_file_that_pypi_vouches_for_is_read(monkeypatch):
     data = _tar(FILES)
     file = {

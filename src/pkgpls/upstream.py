@@ -31,8 +31,8 @@ from .sources import (
     asked_of_system,
     calls_of_r,
     description_of,
-    fetched,
     names_of_source,
+    once,
 )
 from .survey import provider
 
@@ -71,7 +71,7 @@ def _unread(why: str) -> Source:
 _BROKEN = (OSError, EOFError, HTTPException)
 
 
-def read_all(ones: Sequence[tuple[str, str]], get: Get = fetched) -> dict[tuple[str, str], Source]:
+def read_all(ones: Sequence[tuple[str, str]], get: Get = once) -> dict[tuple[str, str], Source]:
     """Each (kind, name) with what could be known of it."""
     readers = {"cran": _of_cran, "gem": _of_gem, "cpan": _of_cpan, "pypi": _of_pypi}
     shared: dict[str, dict[str, dict[str, str]]] = {}

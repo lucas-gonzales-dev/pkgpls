@@ -29,23 +29,25 @@ _GAVE: dict[str, list[str]] = {}  # the last lines that an example printed
 
 # The help that has the name of the package comes first, and then those that use most of it, until
 # one runs: of glpsol it was glpk_version(), and no agent took that for its work. What it prints is
-# shown, for Haiku 5.5 tried by hand all that was only said to have run. What
-# their authors do not run by default, \\dontrun and \\donttest, is not run here either. It runs
-# where R runs it, in the global environment, and what is ours is in another: what Rserve's defined
-# was not found by Rserve, and that error was shown as its result
+# shown, for Haiku 5.5 tried by hand all that was only said to have run. What their authors say
+# not to run, \\dontrun, is not run here either. \\donttest is of what can be slow, and CRAN's own
+# check runs it: two of those are tried after the others, for QF has no other. They run
+# where R runs them, in the global environment, and what is ours is in another: what Rserve's
+# defined was not found by Rserve, and that error was shown as its result
 _R_TRIES = """local({
 p <- Sys.getenv("PKGPLS_NAME"); suppressPackageStartupMessages(library(p, character.only = TRUE))
-grDevices::pdf(NULL); why <- NULL; tries <- 0
+grDevices::pdf(NULL); why <- NULL; tries <- late <- 0
 db <- tools::Rd_db(p); names(db) <- sub("[.]Rd$", "", names(db))
-codes <- list(); much <- numeric()
-for (one in names(db)) {
+codes <- list(); much <- numeric(); slow <- character()
+for (donttest in c(FALSE, TRUE)) for (one in setdiff(names(db), names(codes))) {
   code <- tempfile()
-  tools::Rd2ex(db[[one]], code, commentDontrun = TRUE, commentDonttest = TRUE)
+  tools::Rd2ex(db[[one]], code, commentDontrun = TRUE, commentDonttest = !donttest)
   if (!file.exists(code)) next
   lines <- tryCatch(parse(code), error = function(e) NULL)
   uses <- intersect(all.names(lines), getNamespaceExports(p))
   if (!length(uses)) next
   codes[[one]] <- code; much[[one]] <- (one == p) * 1000 + length(uses) + min(length(lines), 9) / 10
+  if (donttest) { slow <- c(slow, one); much[[one]] <- much[[one]] - 1e6 }
 }
 gives <- character()
 run <- function(code, shows) tryCatch({ setTimeLimit(elapsed = 6, transient = TRUE)
@@ -94,11 +96,13 @@ for (one in names(sort(-much))) {
   code <- codes[[one]]
   if (!is.null(wait <- suppressWarnings(waits(code)))) { waiting <- c(waiting, wait); next }
   if ((tries <- tries + 1) > 5) break
+  if (one %in% slow && (late <- late + 1) > 2) break
   failed <- run(code, TRUE)
   if (!is.null(failed)) failed <- run(code, FALSE)  # what prints it can be only suggested
   setTimeLimit()
   if (is.null(failed)) {
     code <- readLines(code, warn = FALSE); code <- code[!grepl("^(###|[[:space:]]*#|$)", code)]
+    code <- code[trimws(code) != sprintf("library(%s)", p)]  # it is said before them
     cat("\\n", paste0("pkgpls-code ", shown(code, one), "\\n"), sep = "")
     gives <- substr(gives[nzchar(trimws(gives))], 1, 90)
     cat("\\n", paste0("pkgpls-gives ", utils::tail(gives, 3), "\\n")[length(gives) > 0], sep = "")
@@ -331,6 +335,11 @@ def _only_loads(test: Path) -> bool:
     return bool(_LOADS.search(code)) and not _ASKS_MORE.search(_LOADS.sub("", code))
 
 
+# They look at how the manual is written. It was brought for Prima::Cairo, and all its tests ran
+# once more, in 6 s, which told nobody whether it works
+_OF_MANUALS = re.compile(r"(?:Test::)?Pod(?:::|$)|Test::(?:Spelling|CPAN|Kwalitee|Perl::Critic)\b")
+
+
 def _tested(built: Path, name: str) -> str:
     """Those of its tests that end in a few seconds in all: Game::Brandubh has 37 files, and some
     of them take ten."""
@@ -363,7 +372,8 @@ def _tested(built: Path, name: str) -> str:
         works = works or not (skips or _only_loads(built / "t" / file))
         if skips and skips[1] and not re.search(r"\bauthor|\brelease", skips[1], re.I):
             reasons.append(skips[1].strip()[:80])
-    _WANTED_BY[name] = list(dict.fromkeys(m for said in reasons for m in _MODULE.findall(said)))
+    wanted = dict.fromkeys(m for said in reasons for m in _MODULE.findall(said))
+    _WANTED_BY[name] = [module for module in wanted if not _OF_MANUALS.match(module)]
     if not works:
         return ""
     # Opus 5.6 read the log to know why 14 of 48 had not run
@@ -389,8 +399,10 @@ _QUIET = """module SimpleCov
   def self.method_missing(*) = self
   def self.respond_to_missing?(*) = true
   def self.start(*) = nil
+  def self.const_missing(_) = self
   const_set(:Formatter, Module.new { def self.const_missing(_) = Class.new })
 end
+Coveralls = SimpleCov unless defined?(Coveralls)
 """
 _RUNS_TEST = """gem ENV["PKGPLS_NAME"]
 file = ARGV.shift

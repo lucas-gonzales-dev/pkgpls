@@ -12,10 +12,9 @@ import re
 import subprocess
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
-from functools import lru_cache
 from http.client import HTTPException
 
-from .sources import fetched
+from .sources import once
 
 _AT = "https://fastapi.metacpan.org/v1/"
 _MODULE = re.compile(r"[A-Za-z_]\w*(?:::\w+)*")
@@ -56,19 +55,16 @@ def _asks(module: str, get: Callable[[str], bytes]) -> tuple[str, dict[str, str]
         if other["relationship"] == "requires"
         and other["phase"] in _PHASES
         and _MODULE.fullmatch(other["module"])
+        # Almost each one asks for a perl, and that is the one that runs here. Taken for a module,
+        # 20 MB of its source were brought in, to read what they need
+        and other["module"] != "perl"
     }
     return str(where), wanted
 
 
-@lru_cache(2 * MOST)
-def _once(address: str) -> bytes:
-    """`get` asks for the same modules twice, before and after the distribution's are installed."""
-    return fetched(address)
-
-
 def graph(
     names: Sequence[str],
-    get: Callable[[str], bytes] = _once,
+    get: Callable[[str], bytes] = once,
     lacks: Callable[[Mapping[str, str]], set[str]] = lacking,
 ) -> dict[str, set[str]]:
     """One module of each distribution to build, and those of the others that go before it.

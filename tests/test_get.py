@@ -58,9 +58,11 @@ class System:
         return get.get(
             names,
             DEBIAN,
-            read=lambda ones: {one: self.sources.get(one, Source(["compiled"])) for one in ones},
             where=self.programs.get,
             **{
+                "read": lambda ones: {
+                    one: self.sources.get(one, Source(["compiled"])) for one in ones
+                },
                 "progress": io.StringIO(),
                 "wide": 1,
                 "check": self.check,
@@ -697,6 +699,23 @@ JAGS = (
 )
 RUNJAGS = "ERROR: compilation failed for package \u2018runjags\u2019\n"
 WAITS = "ERROR: dependency \u2018runjags\u2019 is not available for package \u2018neojags\u2019\n"
+
+
+def test_sources_are_read_while_the_package_manager_brings_its_index(tmp_path):
+    system = System(tmp_path, {}, builds=["cran:monoreg"])
+    began, read = threading.Event(), []
+
+    def check(names):
+        assert began.wait(5)  # one after the other, it would wait for ever
+        return system.check(names)
+
+    def sources(ones):
+        began.set()
+        read.extend(ones)
+        return {one: Source(["compiled"]) for one in ones}
+
+    got = system.get("cran:monoreg", check=check, read=sources)
+    assert not got.wanted[0].error and read.count(("cran", "monoreg")) == 1
 
 
 def test_prima_is_loaded_without_a_screen_where_there_is_none(monkeypatch):

@@ -18,7 +18,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import IO
@@ -313,8 +313,25 @@ def get(
     known: dict[tuple[str, str], Source] = {}
     at_posit: set[str] = set()  # packages of CRAN that need no compiler here
 
+    reading: Future[None] | None = None
+
+    def not_here(asked: Mapping[str, str]) -> set[str]:
+        """The modules of Perl that the distribution does not have."""
+        return {name for name in asked if not provider(f"perl:{name}", distro)}
+
+    def read_ahead(ones: Sequence[Wanted]) -> None:
+        """The sources, and those of what CPAN brings, while the package manager brings its index.
+        One after the other, nothing was installed in the first 15 s of a `get`."""
+        known.update(read([(one.kind, one.name) for one in ones]))
+        names = [one.name for one in ones if one.kind == "cpan"]
+        if names and not newest and is_of_system("cpan"):
+            brought = sorted(set(tree(names, lacks=not_here)) - set(names))
+            known.update(read([("cpan", name) for name in brought[:MAX_READ]]))
+
     def sources_of(ones: Sequence[tuple[str, str]]) -> dict[tuple[str, str], Source]:
         with got.timed("reading sources"):
+            if reading:
+                wait([reading])
             known.update(read(unread) if (unread := [o for o in ones if o not in known]) else {})
         return {one: known[one] for one in ones}
 
@@ -756,9 +773,9 @@ def get(
             built: set[str] = set()
 
             def not_offered(asked: Mapping[str, str]) -> set[str]:
-                there = {name for name in asked if provider(f"perl:{name}", distro)}
-                offered.update(("cpan", name) for name in there)
-                return set(asked) - there
+                absent = not_here(asked)
+                offered.update(("cpan", name) for name in asked if name not in absent)
+                return absent
 
             if names:
                 with got.timed("reading what CPAN's bring"):
@@ -873,6 +890,10 @@ def get(
         say(progress, as_called(WAIT))
         left = look([one for one in wanted if where(_PROGRAMS[one.kind])], "already here")
         left += [one for one in wanted if one not in left and not one.origin]
+        if of_source := [one for one in left if one.kind != "pypi"]:
+            reader = ThreadPoolExecutor(1)
+            reading = reader.submit(read_ahead, of_source)
+            reader.shutdown(wait=False)
         ready = (
             {}
             if newest
