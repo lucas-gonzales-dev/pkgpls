@@ -406,8 +406,10 @@ def test_what_opens_a_window_is_said_with_the_command_that_tries_it(tmp_path, mo
     assert said.endswith(f"cd {tmp_path} && xvfb-run -a prove -b t")
     assert "YOUR TEST" in tried.of_screen("gem", "gtk2", ["Gtk.init"])
     assert not tried.of_screen("cpan", "Context::Vars", ["use Context::Vars;"])
+    assert "use Prima::noX11;" in tried.of_screen("cpan", "Prima::Cairo", [])
     monkeypatch.setenv("DISPLAY", ":0")
     assert not tried.of_screen("cpan", "Gtk2::TrayIcon", ["Gtk2->init;"])
+    assert not tried.of_screen("cpan", "Prima::Cairo", [])
 
 
 def test_what_a_gem_uses_of_ruby_and_never_loads_is_said(monkeypatch):

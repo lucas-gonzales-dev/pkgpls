@@ -617,11 +617,22 @@ _OF_WINDOWS = re.compile(r"(?:Gtk[23]?|Gnome2|Tk|Wx|X11)(?:::|$)")
 _OPENS = re.compile(r"\bGtk\d?(?:->|\.)init\b|\bMainWindow->new|\bTkRoot\.new|\bXOpenDisplay\b")
 
 
+def without_screen(module: str) -> bool:
+    """Prima::Cairo was there, and did not load: "Can't open display ''". Each run of set 30 gave
+    it 3 to 8 commands, and seven of eight installed a screen. Prima brings a way without one."""
+    return module.partition("::")[0] == "Prima" and not os.environ.get("DISPLAY")
+
+
 def of_screen(kind: str, name: str, usage: Sequence[str]) -> str:
     """What opens a window, where there is no screen. In set 19 each of eight agents installed a
     virtual one for Gtk2::TrayIcon, and wrote its own test, in one to four commands."""
     if kind == "cpan" and name.partition("::")[0] == "pEFL" and not os.environ.get("DISPLAY"):
         return "opens a window, and there is no screen here. ELM_ENGINE=buffer draws it in memory"
+    if kind == "cpan" and without_screen(name):
+        return (
+            "dies where there is no screen, as here, if `use Prima::noX11;` is not before it."
+            " With that it loaded, and it draws on images"
+        )
     opens = (kind == "cpan" and _OF_WINDOWS.match(name)) or _OPENS.search("\n".join(usage))
     if not opens or os.environ.get("DISPLAY") or not shutil.which("apt-get"):
         return ""

@@ -56,6 +56,7 @@ from .tried import (
     tried,
     undeclared,
     usage,
+    without_screen,
 )
 from .turns import WAIT
 from .upstream import CRAN, Source, packages_for, read_all
@@ -215,7 +216,8 @@ def loading(wanted: Wanted, python: str = "") -> list[str]:
     if wanted.kind == "cran":
         return ["Rscript", "-e", _R_LOADS.format(wanted.name)]
     if wanted.kind == "cpan":
-        return ["perl", f"-M{wanted.name}", "-e", _PERL_LOADS.format(wanted.name)]
+        first = ["-MPrima::noX11"] if without_screen(wanted.name) else []
+        return ["perl", *first, f"-M{wanted.name}", "-e", _PERL_LOADS.format(wanted.name)]
     if wanted.kind == "gem":
         return ["ruby", "-e", RUBY_LOADS.format(wanted.name)]
     return [python or "python3", "-c", _PYTHON_VERSION, wanted.name]
@@ -417,13 +419,22 @@ def get(
                 waiting = [one for one in ones if waits_for_another(one.name, said)]
                 guilty = [name for name in failed_alone(said) if name not in back]
                 guilty = [name for name in guilty if name not in {one.name for one in ones}]
-                if not waiting or not guilty:
+                # runjags asked for the rjags of today, and the one of Debian is there. R did begin
+                # with both, so neither waited for the other: they go back in one round
+                there = {
+                    n for n in guilty if ready_name(Wanted("cran", n), distro) in got.installed
+                }
+                turn_of = [name for name in guilty if name not in there] or guilty
+                gone = 0
+                for name in turn_of[: MAX_BACK - len(back)] if waiting else []:
+                    if not (release := past("cran", name, here)):
+                        break
+                    back[name] = release
+                    gone += 1
+                    say(progress, f"{name}: {release.why}, trying {release.version}")
+                    make(building_older(Wanted("cran", name), release, repository or CRAN))
+                if not gone:
                     break
-                if not (release := past("cran", guilty[0], here)):
-                    break
-                back[guilty[0]] = release
-                say(progress, f"{guilty[0]}: {release.why}, trying {release.version}")
-                make(building_older(Wanted("cran", guilty[0]), release, repository or CRAN))
                 report = make(building("cran", [one.name for one in waiting], python))
                 said = report.log.read_text(errors="replace")
                 look(waiting, KINDS["cran"])
@@ -1173,7 +1184,9 @@ def told(got: Got) -> list[str]:
     lines += [
         f"{one} {says}"
         for one in got.wanted
-        if not (one.error or one.tried) and (says := of_screen(one.kind, one.name, one.usage))
+        if not one.error
+        and (not one.tried or (one.kind == "cpan" and without_screen(one.name)))
+        and (says := of_screen(one.kind, one.name, one.usage))
     ]
     lines += [f"{one} {one.calls}" for one in got.wanted if one.calls and not one.error]
     lines += [f"{one} is incomplete, it says: {one.lacks}" for one in got.wanted if one.lacks]

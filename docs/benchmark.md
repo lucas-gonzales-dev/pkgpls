@@ -1012,10 +1012,28 @@ before pkgpls was tried with any of them, after demands 153 to 155. None of the 
 each model as in sets 27 to 29, and the same goal: for the sum of two rounds with one version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower,
 and for gpt-6.3-astra any lower cost; and for each, at most 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. The checks were proved before,
 with all six built by hand: 6 of 6 there, and 0 of 6 on the bare system. One of them is a trap, and was kept: bayescount needs runjags, whose two last versions do not build with the JAGS 4.3.2 of Debian 13. By hand
-it took runjags 2.2.2-5, from the archive of CRAN. We do not know yet what pkgpls does there.
+it took runjags 2.2.2-5, from the archive of CRAN. Before the runs we did not know what pkgpls does there.
 
-**By round, sets 19 to 29.** With the three sets above and the one round of set 26, and counted as in sets 19 to 25: with `get`, 70 rounds, and the cost was lower in 67 of them. The three in which it was not are all
-before set 26, and the worst was 46% higher. In sets 27 to 29 it was lower in all 24, by 26% at least and 94% at most, and gpt-6.3-astra spent $1.76 where without pkgpls it spent $3.80, 54% less.
+Result: three of the four models met the goal, and **gpt-6.3-astra did not: it cost 30% less, and took 54% more time**. All six work in the eight runs with pkgpls. Without it they do in seven, and Claude Sonnet 5.6 had four
+of them when its time ended.
+
+| Model, sum of two rounds | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Goal |
+|---|---|---|---|---|---|---|---|
+| gpt-6-luna | $0.089 | $0.021 | **-76%** | 1248 | 693 | -44% | met |
+| Claude Haiku 5.5 | $0.122 | $0.037 | **-69%** | 2112 | 808 | -62% | met |
+| Claude Sonnet 5.6, cost of one round | $0.536 | $0.275 | **-49%** | 2641 | 845 | -68% | met |
+| gpt-6.3-astra | $1.106 | $0.778 | **-30%** | 359 | 553 | **+54%** | **not met, for its time** |
+
+- The second round of Sonnet without pkgpls ended at the limit of 1500 s and did not say its cost, so that round is left out of the cost on both sides. With pkgpls it cost $0.406.
+- **gpt-6.3-astra did all of it by hand in three minutes**, 176 s and 183 s, with many builds at once, and it saw by itself that runjags had to be an old one. `get` alone took 234 s and 249 s, and 234 to 293 s in the
+  eight runs. That is the longest since set 27, and it is where the time was lost.
+- The trap did not stop `get`: it went back to runjags 2.2.2-5 by itself. But it went there by steps, and compiled again what could not work (demand 156). The build of Alien::libhisto failed for OpenSSL, which it would not
+  have needed with the CMake of Debian there, and building it again took 70 s (demand 157).
+- Prima::Cairo was installed, and our report said that it does not load: "Can't open display". All eight runs gave 3 to 8 commands to that, and seven of them installed a virtual screen. Prima has a way without one (demand 158).
+
+**By round, sets 19 to 30.** With the four sets above and the one round of set 26, and counted as in sets 19 to 25: with `get`, 77 rounds that said their cost, and it was lower in 74 of them. The three in which it was not are all
+before set 26, and the worst was 46% higher. In sets 27 to 30 it was lower in all 31, by 26% at least and 94% at most, and gpt-6.3-astra spent $2.54 where without pkgpls it spent $4.91, 48% less.
+The time is another matter: in set 30 that model took 54% more with pkgpls.
 
 ## The tasks
 

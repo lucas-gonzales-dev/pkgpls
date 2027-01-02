@@ -126,6 +126,16 @@ plugin 'Probe::CommandLine' => (
 """  # of Alien::sqlite 1.10
     archive = _tar({"alienfile": build})
     assert sources.asked_by_alien(archive) == ["pc:sqlite3", "bin:sqlite3"]
+    looks = """probe sub {
+  my($build) = @_;
+  my $old_cmake = $build->install_prop->{my_old_cmake} = which 'cmake';
+  'share';
+};
+
+share {
+  my $xz = which 'xz';
+"""  # of Alien::cmake3 0.10, and the last line is not of it
+    assert sources.asked_by_alien(_tar({"alienfile": looks})) == ["bin:cmake"]
     assert sources.asked_by_alien(b"not an archive") == []
 
 

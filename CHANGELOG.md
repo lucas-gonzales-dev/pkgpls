@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+`get` is quicker where the newest release of a package of R does not build here: all that failed for a reason of its own goes back a
+release in one round. It installs the program that an Alien of CPAN looks for, as the cmake of Alien::cmake3, which else downloads it.
+Prima and its modules are loaded without a screen where there is none, and the report says how.
+
 The report of `get` shows how a package of R is called, and not only the first lines of its example. Where the call comes late,
 it shows the call with only the lines that make its data, or how to run the whole example where those are many.
 

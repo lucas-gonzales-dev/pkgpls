@@ -75,6 +75,9 @@ _RUN_BY_ALIEN = re.compile(
     r"\bplugin\s*\(?\s*['\"]Probe::CommandLine['\"]\s*(?:=>|,)\s*\(?\s*command\s*=>\s*"
     r"['\"]([\w+.-]{1,40})['\"]"
 )
+# Alien::cmake3: my $old_cmake = which 'cmake'; in its probe. Without it there it downloads CMake,
+# and for that it builds Net::SSLeay and IO::Socket::SSL first
+_LOOKED_FOR_BY_ALIEN = re.compile(r"\bwhich\s*\(?\s*['\"]([\w+.-]{1,40})['\"]")
 # X11::Xlib: check_lib_or_exit( lib => 'X11', header => [...] ), with Devel::CheckLib
 _LIB_BY_PERL = re.compile(r"\blibs?\s*=>\s*(\[[^\]]{1,200}\]|['\"][\w+.-]{1,40}['\"])")
 _LINKED_BY_OTHERS = re.compile(
@@ -383,7 +386,9 @@ def asked_by_alien(archive: bytes) -> list[str]:
                 for words in _OF_ALIEN.findall(text):
                     found = re.findall(r"['\"]([A-Za-z][\w+.-]{0,59})['\"]", words)
                     names |= {f"pc:{module}": None for module in found}
-                names |= {f"bin:{program}": None for program in _RUN_BY_ALIEN.findall(text)}
+                programs = _RUN_BY_ALIEN.findall(text)
+                programs += _LOOKED_FOR_BY_ALIEN.findall(re.split(r"^share\b", text, flags=re.M)[0])
+                names |= {f"bin:{program}": None for program in programs}
     except _UNREADABLE:
         pass
     return list(names)

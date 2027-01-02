@@ -699,6 +699,18 @@ RUNJAGS = "ERROR: compilation failed for package \u2018runjags\u2019\n"
 WAITS = "ERROR: dependency \u2018runjags\u2019 is not available for package \u2018neojags\u2019\n"
 
 
+def test_prima_is_loaded_without_a_screen_where_there_is_none(monkeypatch):
+    monkeypatch.delenv("DISPLAY", raising=False)
+    line = get.loading(get.Wanted("cpan", "Prima::Cairo"))
+    assert line[:3] == ["perl", "-MPrima::noX11", "-MPrima::Cairo"]
+    assert get.loading(get.Wanted("cpan", "Cairo"))[1] == "-MCairo"
+    one = get.Wanted("cpan", "Prima::Cairo", "CPAN", "1.08", tried="3 of its tests ran and pass")
+    said = get.told(get.Got([one], Path("x.log")))
+    assert any("`use Prima::noX11;`" in line for line in said)  # whoever uses it meets the same
+    monkeypatch.setenv("DISPLAY", ":0")
+    assert get.loading(get.Wanted("cpan", "Prima::Cairo"))[1] == "-MPrima::Cairo"
+
+
 def test_what_a_package_depends_on_goes_back_a_release(tmp_path, monkeypatch):
     # neojags 0.1.8 on Debian 13, that has JAGS 4: rjags and runjags go back, and it does not
     monkeypatch.setattr(get, "own_version", lambda kind: "4.5.0")
