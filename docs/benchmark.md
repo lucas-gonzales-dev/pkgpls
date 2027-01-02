@@ -1054,6 +1054,9 @@ Result: three of the four models met the goal, and **gpt-6.3-astra did not, agai
 - **The same three doubts took the time of almost all eight runs.** Of URPM the report said that a test of its own fails: it wanted the programs rpm, file and xz, which only its tests call, and all eight runs looked for the
   fault (demand 164). Of Grpc::XS it gave the command for running all its tests, for one of 18 that had not ended in 4 s, and four runs gave 25 to 45 s to them (demand 165). Of RcppRedis it did not show one call, and
   gpt-6-luna gave 7 to 11 commands to finding how it is made (demand 163).
+- **Again with those three corrected, which is not a new proof, for the set was known by then**: gpt-6.3-astra took 146 s and 144 s and spent $0.303, 71% less than by hand, and 2% less time, where it had been 20% more.
+  gpt-6-luna took 164 s and 152 s and spent $0.009, 87% less, and 61% less time. All six work in the four runs. `get` itself took longer, 92 to 108 s, for it now installs what the tests call and runs them again, and
+  the two models gave less time to what came after. The rounds by hand are those of the table, and the two Claude models were not run again.
 
 **By round, sets 19 to 31.** With the five sets above and the one round of set 26, and counted as in sets 19 to 25: with `get`, 85 rounds that said their cost, and it was lower in 82 of them. The three in which it was not are all
 before set 26, and the worst was 46% higher. In sets 27 to 31 it was lower in all 39, by 26% at least and 94% at most, and gpt-6.3-astra spent $3.07 where without pkgpls it spent $5.95, 48% less.
