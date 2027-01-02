@@ -68,6 +68,31 @@ def test_the_tests_of_a_perl_module_are_run_where_it_was_built(monkeypatch, tmp_
     assert tried.tried("cpan", "Game::Brandubh") == told.format(built)
 
 
+# The whole of t/pEFL.t of pEFL 0.79, as h2xs writes it
+LOADS = """# Before 'make install' is performed this script should be runnable with
+# 'make test'. After 'make install' it should work as 'perl pEFL.t'
+use strict;
+use warnings;
+
+use Test::More tests => 1;
+BEGIN { use_ok('pEFL') };
+
+#########################
+# Insert your test code below, the Test::More module is use()ed here so read
+"""
+
+
+def test_a_test_that_only_loads_is_not_its_own_work(monkeypatch, tmp_path):
+    monkeypatch.setattr(tried, "_said", lambda argv, *more: (0, "1..1\nok 1 - use pEFL;\n"))
+    monkeypatch.delenv("DISPLAY", raising=False)
+    (tmp_path / "t").mkdir()
+    (tmp_path / "t/pEFL.t").write_text(LOADS)
+    assert tried._tested(tmp_path, "pEFL") == ""
+    assert "ELM_ENGINE=buffer" in tried.of_screen("cpan", "pEFL", ["use pEFL::Elm;"])
+    (tmp_path / "t/2.t").write_text("use Test::More;\nuse_ok('pEFL');\nis(pEFL::two(), 2);\n")
+    assert tried._tested(tmp_path, "pEFL").startswith("2 of the 2 files")
+
+
 def test_a_test_that_fails_beside_the_others_is_run_again_alone(monkeypatch, tmp_path):
     ends = {"t/1.t": [(0, "ok")], "t/2.t": [(1, "address in use"), (0, "ok")]}
     monkeypatch.setattr(tried, "_said", lambda argv, *more: ends[argv[-1]].pop(0))

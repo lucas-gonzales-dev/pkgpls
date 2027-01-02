@@ -289,11 +289,28 @@ def _perl_for(built: Path, file: str) -> list[str]:
     return ["perl", "-Mblib", f"t/{file}"]
 
 
+_LOADS = re.compile(r"\b(?:use|require|can)_ok\b")
+_ASKS_MORE = re.compile(
+    r"\b(?:\w+_ok|ok|is|isnt|is_\w+|like|unlike|subtest|pass|fail|eq_\w+|test_\w+|cmp_\w+)\b"
+)
+
+
+def _only_loads(test: Path) -> bool:
+    """Whether all it asks is that modules load. The one file of pEFL does only that, and the
+    report said that it did its own work: two models saw it, and wrote a trial of their own."""
+    try:
+        text = test.read_text(errors="replace")[:100_000]
+    except OSError:
+        return False
+    code = re.sub(r"^=\w.*?^=cut\b|^__(?:END|DATA)__.*|^\s*#.*?$|\s#.*?$", "", text, flags=re.M)
+    return bool(_LOADS.search(code)) and not _ASKS_MORE.search(_LOADS.sub("", code))
+
+
 def _tested(built: Path, name: str) -> str:
     """Those of its tests that end in a few seconds in all: Game::Brandubh has 37 files, and some
     of them take ten."""
     files = sorted(file.name for file in (built / "t").glob("*.t"))
-    passed, skipped, start = 0, 0, time.monotonic()
+    passed, works, skipped, start = 0, False, 0, time.monotonic()
     reasons: list[str] = []
     late = 0
     lacking: list[str] = []
@@ -318,10 +335,11 @@ def _tested(built: Path, name: str) -> str:
             return f"t/{file} of its own tests fails"
         skips = re.search(r"^1\.\.0\b(?: *# *skip\w*:? *(.*))?", said, re.M | re.I)  # all it has
         passed, skipped = passed + (not skips), skipped + bool(skips)
+        works = works or not (skips or _only_loads(built / "t" / file))
         if skips and skips[1] and not re.search(r"\bauthor|\brelease", skips[1], re.I):
             reasons.append(skips[1].strip()[:80])
     _WANTED_BY[name] = list(dict.fromkeys(m for said in reasons for m in _MODULE.findall(said)))
-    if not passed:
+    if not works:
         return ""
     # Opus 5.6 read the log to know why 14 of 48 had not run
     why = [f"{skipped} skip themselves"] * bool(skipped)
@@ -576,11 +594,13 @@ _OPENS = re.compile(r"\bGtk\d?(?:->|\.)init\b|\bMainWindow->new|\bTkRoot\.new|\b
 def of_screen(kind: str, name: str, usage: Sequence[str]) -> str:
     """What opens a window, where there is no screen. In set 19 each of eight agents installed a
     virtual one for Gtk2::TrayIcon, and wrote its own test, in one to four commands."""
+    if kind == "cpan" and name.partition("::")[0] == "pEFL" and not os.environ.get("DISPLAY"):
+        return "opens a window, and there is no screen here. ELM_ENGINE=buffer draws it in memory"
     opens = (kind == "cpan" and _OF_WINDOWS.match(name)) or _OPENS.search("\n".join(usage))
     if not opens or os.environ.get("DISPLAY") or not shutil.which("apt-get"):
         return ""
     built = _built_at(name) if kind == "cpan" else None
-    own = built and any((built / "t").glob("*.t"))
+    own = built and not all(map(_only_loads, (built / "t").glob("*.t")))
     return (
         "opens a window, and there is no screen here. To try it on a virtual one"
         + (", with its own tests" if own else "")

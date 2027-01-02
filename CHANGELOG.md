@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+The report of `get` no longer says that a module of CPAN did its own work when all that its tests do is to load it, as the
+one of pEFL.
+
 `get` compiles a gem from its source when the one that comes compiled does not load here. ed-precompiled_bcrypt_pbkdf looks for
 libruby.so.3.3, a name that Debian does not give to its library, and all eight runs of set 28 had to find it. The report now
 says why a gem does not load, and not where it was called from.
