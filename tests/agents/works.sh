@@ -747,6 +747,45 @@ ed-precompiled_bcrypt_pbkdf)
     ruby -e 'require "bcrypt_pbkdf"; said = BCryptPbkdf.key("password", "salt", 32, 4).unpack1("H*")
         exit said == "5bbf0cc293587f1c3635555c27796598d47e579071bf427e9d8fbe842aba34d9"'
     ;;
+littler)
+    # What it brings is the program r, which runs R from a pipe and from a line
+    at=$(Rscript -e 'cat(littler::r())') && [ "$(echo 'cat(6 * 7)' | "$at" -)" = 42 ] && [ "$("$at" -e 'cat(argv)' salt)" = salt ]
+    ;;
+monoreg)
+    # The example of its manual: what it predicts follows the plane that the numbers are from
+    Rscript -e 'library(monoreg); set.seed(1); n <- 50; x1 <- runif(n); x2 <- runif(n); mu <- 0.5 * x1 + 0.5 * x2; y <- rnorm(n, mu, 0.01)
+        said <- monoreg(niter = 5000, burnin = 2500, adapt = 2500, refresh = 10, thin = 5, birthdeath = 10, seed = 1, rhoa = 0.1, rhob = 0.1,
+            deltai = 0.1, drange = 2, predict = rep(1, n), include = rep(1, n), response = y, offset = NULL, axes = cbind(x1, x2),
+            covariates = rep(1, n), settozero = getcmat(2), package = rep(1, 3))
+        stopifnot(cor(colMeans(said$pred), mu) > 0.9)'
+    ;;
+sbrl)
+    # The example of its manual: rules learnt from two thirds of the games tell who won in the others
+    Rscript -e 'library(sbrl); data(tictactoe); for (name in names(tictactoe)) tictactoe[name] <- as.factor(tictactoe[, name]); set.seed(1)
+        tictactoe <- tictactoe[sample(nrow(tictactoe)), ]; b <- round(2 * nrow(tictactoe) / 3); rest <- tictactoe[(b + 1):nrow(tictactoe), ]
+        model <- sbrl(tictactoe[1:b, ], iters = 20000, pos_sign = "1", neg_sign = "0", rule_minlen = 1, rule_maxlen = 3,
+            minsupport_pos = 0.1, minsupport_neg = 0.1, lambda = 10, eta = 1, nchain = 25)
+        said <- predict(model, rest); right <- mean((said[[2]] > 0.5) == (rest$label == "1")); print(right); stopifnot(right > 0.85)'
+    ;;
+pEFL)
+    # A window in memory, for nobody was asked for a screen: a label keeps its words, and a timer ends the program
+    HOME=$(mktemp -d) ELM_ENGINE=buffer EFREETD_CONNECT_LOCAL=0 timeout 60 perl -e 'use pEFL; use pEFL::Elm; use pEFL::Ecore; use pEFL::Ecore::Timer;
+        pEFL::Elm::init(0, []); my $w = pEFL::Elm::Win->util_standard_add("salt", "Salt"); my $l = pEFL::Elm::Label->add($w);
+        $l->text_set("Salt and water"); $l->show; $w->show; my $n = 0;
+        my $t = pEFL::Ecore::Timer->add(0.05, sub { pEFL::Elm::exit() if ++$n == 3; 1 }, undef); pEFL::Elm::run();
+        my $said = $l->text_get; exit !($n >= 3 && $said eq "Salt and water")'
+    ;;
+Shared::Arena)
+    # A child writes, and its parent reads it
+    perl -MShared::Arena -e 'my $a1 = Shared::Arena->create(size => 1 << 20); my $r = $a1->ring("events", slots => 64, slot_size => 256);
+        my $c = $r->cursor; my $pid = fork; if (!$pid) { $r->publish("salt", "water $_") for 1 .. 3; exit 0 } waitpid $pid, 0;
+        my @got = $c->drain; exit !(@got == 3 && $got[2][0] eq "salt" && $got[2][1] eq "water 3")'
+    ;;
+cpu_time)
+    # Sleep takes none of it, and work does
+    ruby -e 'require "cpu_time"; a = CPUTime.time; sleep 0.5; b = CPUTime.time; at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        1 while Process.clock_gettime(Process::CLOCK_MONOTONIC) < at + 1; c = cpu_time; exit b - a < 0.2 && (0.3..1.2).cover?(c - b)'
+    ;;
 nanosleep)
     ruby -e 'require "nanosleep"; now = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }; a = now.(); Nanosleep.ms(200); b = now.()
         Nanosleep.ms(100, hold_gvl: true); c = now.(); exit (0.2..0.5).cover?(b - a) && (0.1..0.4).cover?(c - b)'

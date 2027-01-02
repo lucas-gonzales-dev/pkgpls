@@ -985,6 +985,12 @@ does not give to its library. So it says that it is installed, and does not load
 - The network did not answer one of our probes, which are 10 s apart, at 00:59:20, while gpt-6-luna ran with pkgpls in the first round. The run went on and is counted.
 - The projects are not those of set 27, so the better time of gpt-6.3-astra (+7%, and +24% there) is not all to be given to the builds that now share their places.
 
+**Set 29, projects never tried** (littler, monoreg, sbrl, pEFL, Shared::Arena, cpu_time), drawn with seed 29 from the same lists and frozen on 2027-01-02,
+before pkgpls was tried with any of them, after the correction of demand 152. One of R is ready in Debian 13 and two are not. One was passed over, KeyNubLicDongle, whose library Debian 13
+does not have. The same Debian 13, the same kind of request, the plugin for each model as in sets 27 and 28, and the same goal: for the sum of two rounds with one version, as many projects that work;
+for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each, at most 10% more time. A round in which a run ends without
+saying its cost is left out of the cost on both sides, and is told. The checks were proved before, with all six built by hand: 6 of 6 there, and 0 of 6 on the bare system.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
