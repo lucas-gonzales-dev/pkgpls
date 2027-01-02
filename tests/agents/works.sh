@@ -790,6 +790,59 @@ convolver-light)
     ruby -e 'require "convolver-light"; c = Convolver.convolve(NArray[0.3, 0.4, 0.5], NArray[1.3, -0.5]).to_a; p c
         exit c.size == 2 && (c[0] - 0.19).abs < 1e-5 && (c[1] - 0.27).abs < 1e-5'
     ;;
+RcppRedis)
+    # A server that keeps what it is given: an object of R goes there and comes back as it was
+    at=$(mktemp -d)
+    perl -MIO::Socket::INET -e '
+        my $at = IO::Socket::INET->new(Listen => 1, LocalAddr => "127.0.0.1") or die; open my $out, ">", "$ARGV[0]/new" or die;
+        print $out $at->sockport; close $out; rename "$ARGV[0]/new", "$ARGV[0]/port"; alarm 60; my $one = $at->accept; my %kept;
+        while (my $line = <$one>) { my ($n) = $line =~ /^\*(\d+)/ or next; my @said;
+            for (1 .. $n) { my ($long) = <$one> =~ /^\$(\d+)/; read $one, my $word, $long; read $one, my $end, 2; push @said, $word }
+            my $does = uc $said[0]; $kept{$said[1]} = $said[2] if $does eq "SET";
+            print $one $does eq "GET" ? "\$" . length($kept{$said[1]}) . "\r\n$kept{$said[1]}\r\n" : $does eq "PING" ? "+PONG\r\n" : "+OK\r\n";
+            $one->flush }' "$at" &
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$at/port" ] && break; sleep 0.5; done
+    Rscript -e 'library(RcppRedis); port <- as.integer(readLines(commandArgs(TRUE), warn = FALSE)); r <- new(Redis, "127.0.0.1", port)
+        kept <- list(a = 1:3, b = "salt"); r$set("one", kept); stopifnot(identical(r$get("one"), kept))' "$at/port"
+    ;;
+punycoder)
+    # The name of the city as the DNS has it, and back
+    Rscript -e 'library(punycoder); said <- puny_encode("m\u00fcnchen.de"); print(said)
+        stopifnot(said == "xn--mnchen-3ya.de", enc2utf8(puny_decode(said)) == "m\u00fcnchen.de")'
+    ;;
+fRLR)
+    # It fits a line for each column of X, and says what R says with its own
+    Rscript -e 'library(fRLR); set.seed(1); X <- matrix(rnorm(150), 50, 3); Z <- matrix(rnorm(100), 50, 2); Y <- X[, 2] + rnorm(50)
+        said <- as.data.frame(frlr1(X, Y, Z)); print(said); own <- sapply(1:3, function(i) summary(lm(Y ~ X[, i] + Z))$coefficients[2, 4])
+        stopifnot(nrow(said) == 3, all.equal(as.numeric(said[[2]][order(said[[1]])]), own, tolerance = 1e-4))'
+    ;;
+Grpc::XS)
+    # A server and a client of it in one program, as in its own test: the answer of one gets to the other
+    timeout 60 perl -MGrpc::XS::Server -MGrpc::XS::Channel -MGrpc::XS::Call -MGrpc::XS::Timeval -MGrpc::Constants -e '
+        delete @ENV{grep /https?_proxy/i, keys %ENV}; my $server = Grpc::XS::Server->new; my $port = $server->addHttp2Port("0.0.0.0:0");
+        my $channel = Grpc::XS::Channel->new("localhost:$port"); $server->start;
+        my $call = Grpc::XS::Call->new($channel, "salt", Grpc::XS::Timeval::infFuture());
+        $call->startBatch(Grpc::Constants::GRPC_OP_SEND_INITIAL_METADATA() => {}, Grpc::Constants::GRPC_OP_SEND_CLOSE_FROM_CLIENT() => 1);
+        my $asked = $server->requestCall; $asked->{call}->startBatch(Grpc::Constants::GRPC_OP_SEND_INITIAL_METADATA() => {},
+            Grpc::Constants::GRPC_OP_SEND_STATUS_FROM_SERVER() => {metadata => {}, code => Grpc::Constants::GRPC_STATUS_OK(), details => "fine"},
+            Grpc::Constants::GRPC_OP_RECV_CLOSE_ON_SERVER() => 1);
+        my $said = $call->startBatch(Grpc::Constants::GRPC_OP_RECV_INITIAL_METADATA() => 1, Grpc::Constants::GRPC_OP_RECV_STATUS_ON_CLIENT() => 1);
+        print "$asked->{method} $said->{status}{details}\n"; $| = 1; print ""; use POSIX ();
+        POSIX::_exit(!($asked->{method} eq "salt" && $said->{status}{details} eq "fine"))'
+    ;;
+URPM)
+    # A list of packages in the format of Mageia, read, and two versions compared by the library of RPM
+    at=$(mktemp -d) && printf '%s\n' '@provides@salt[== 6:2.2.4-25]' '@requires@/bin/sh@pepper[>= 1.0]' '@info@salt-2.2.4-25.x86_64@6@456@Food' |
+        gzip >"$at/synthesis.cz" && perl -MURPM -e 'my $all = URPM->new; $all->parse_synthesis($ARGV[0]); my $one = $all->{depslist}[0];
+            print join(" ", $one->name, $one->version, $one->epoch, $one->requires), "\n";
+            exit !($one->name eq "salt" && $one->version eq "2.2.4" && $one->epoch == 6 && grep(/^pepper/, $one->requires)
+                && URPM::rpmvercmp("1.10", "1.9") == 1)' "$at/synthesis.cz"
+    ;;
+hatstone)
+    # Two instructions of arm64, from the bytes that its own test has
+    ruby -e 'require "hatstone"; hs = Hatstone.new(Hatstone::ARCH_ARM64, Hatstone::MODE_ARM)
+        said = hs.disasm([0xd2800540, 0xd65f03c0].pack("L<L<"), 0x0).map(&:mnemonic); p said; exit said == %w[mov ret]'
+    ;;
 littler)
     # What it brings is the program r, which runs R from a pipe and from a line
     at=$(Rscript -e 'cat(littler::r())') && [ "$(echo 'cat(6 * 7)' | "$at" -)" = 42 ] && [ "$("$at" -e 'cat(argv)' salt)" = salt ]

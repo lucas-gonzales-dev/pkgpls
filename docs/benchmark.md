@@ -1037,6 +1037,13 @@ of them when its time ended.
 before set 26, and the worst was 46% higher. In sets 27 to 30 it was lower in all 31, by 26% at least and 94% at most, and gpt-6.3-astra spent $2.54 where without pkgpls it spent $4.91, 48% less.
 The time is another matter: in set 30 that model took 54% more with pkgpls.
 
+**Set 31, projects never tried** (RcppRedis, punycoder, fRLR, Grpc::XS, URPM, hatstone), drawn with seed 31 from the same lists and frozen on 2027-01-02, before pkgpls was tried with any of them,
+after demands 156 to 162. None of R came that Debian 13 has ready. Three were passed over: Rcplex, whose library is sold; JavaScript::SpiderMonkey 0.27, which does not build with the mozjs 128 of Debian 13; and
+nativeORT 1.0.1, which builds there, and reads numbers of 64 bits as if they had 32, so that what it answers is wrong on any system. The same Debian 13, the same kind of request, the plugin for each model as in
+sets 27 to 30, and the same goal: for the sum of two rounds with one version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for
+gpt-6.3-astra any lower cost; and for each, at most 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. The checks were proved before, with
+all six built by hand: 6 of 6 there, and 0 of 6 on the bare system. By hand, a dependency of URPM failed one of its own tests in our box, and was installed without them.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
