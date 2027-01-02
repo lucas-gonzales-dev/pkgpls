@@ -932,6 +932,8 @@ set 26 are of pkgpls without its plugin for Codex. Then, with the six of set 25,
 
 - In the two rounds that did not use it, the hook had said nothing: the model ended its first look with `apt-get update`, and the hook took that for an install at work (demand 147).
 - Corrected is two things: that, and an answer to the request itself, before the first command, with the names in it (demand 148). They were tried together, so what each one gives is not known.
+- The other three models then had two rounds each with the corrected plugin, on the same known projects. All used `get`, as the first command or the second, and all six worked in the six runs.
+  Against their rounds of set 25 with pkgpls, gpt-6-luna cost $0.0020 a round and not $0.0037, Haiku $0.0035 and not $0.0070, and Sonnet $0.115 and not $0.146. Two rounds vary much, so this says only that nothing got worse.
 
 ## The tasks
 

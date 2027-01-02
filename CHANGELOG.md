@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+A gem that does not build with the newest of the gems it asks for is built with those of the day it was released:
+taglib-simple takes any rice, and its C++ is of the rice 4.3.3 of its time. The newer one stays installed.
+
 The plugins of Claude Code and Codex answer the request itself: "install the R packages sf and terra" gives the agent
 the `pkgpls get` with those names before its first command. Codex asks you to review the new hook: type `/hooks`.
 After an agent's first look that ends with `apt-get update`, the hook now tells of `get`; it took that for an install.

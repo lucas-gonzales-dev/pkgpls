@@ -13,7 +13,7 @@ import io
 import json
 import re
 import tarfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from http.client import HTTPException
 from urllib.parse import quote
@@ -56,8 +56,15 @@ def numbers(version: str) -> list[int]:
     return [int(part) for part in re.findall(r"\d+", version)]
 
 
+def _up_to(near: re.Match[str]) -> str:
+    """`~> 4.1` of a gem is from 4.1 to before 5, and `~> 4.1.2` to before 4.2."""
+    first = numbers(near[1])[:-1] or numbers(near[1])
+    return f">= {near[1]}, < {'.'.join(map(str, [*first[:-1], first[-1] + 1]))}"
+
+
 def allows(asked: str, here: str) -> bool:
     """Whether `>= 3.1, < 5.dev` takes this version. What is not understood does."""
+    asked = re.sub(r"~>\s*([\d.]+)", _up_to, asked)
     ours = numbers(here)
     for sign, wanted in re.findall(r"(>=|<=|<|>)\s*([\d.]+)", asked):
         size = max(len(ours), len(numbers(wanted)))
@@ -93,6 +100,35 @@ def _of_gem(name: str, here: str, get: Callable[[str], bytes]) -> Older | None:
         if allows(releases[version], here):
             return Older(version, newest, f"{newest} does not build here")
     return None
+
+
+def gems_of_its_time(
+    name: str, built: Mapping[str, str], here: str, get: Callable[[str], bytes] = fetched
+) -> list[tuple[str, str]]:
+    """What there was of the gems that this one was built with, on the day that it was released.
+    taglib-simple takes any rice, and its C++ is of the rice of January 2025."""
+    try:
+        about = json.loads(get(f"https://rubygems.org/api/v1/gems/{name}.json"))
+        asked = {one["name"]: one["requirements"] for one in about["dependencies"]["runtime"]}
+        day = str(about["version_created_at"])
+        found = []
+        for other in [other for other in built if other in asked]:
+            past = [
+                one["number"]
+                for one in json.loads(get(f"https://rubygems.org/api/v1/versions/{other}.json"))
+                if one["platform"] == "ruby"
+                and not one["prerelease"]
+                and re.fullmatch(r"[\d.]+", one["number"])
+                and str(one["created_at"]) <= day
+                and allows(str(one.get("ruby_version") or ""), here)
+                and allows(asked[other], one["number"])
+            ]
+            last = max(past, key=numbers, default="")
+            if last and numbers(last) < numbers(built[other]):
+                found.append((other, last))
+    except (OSError, HTTPException, ValueError, KeyError, TypeError):
+        return []
+    return found
 
 
 def perl_numbers(version: str) -> list[int]:

@@ -27,7 +27,7 @@ from . import cpan, kept, posit
 from .data import left_out, small
 from .distro import Distro
 from .memory import free, watched
-from .older import Older, older
+from .older import Older, gems_of_its_time, older
 from .runner import (
     HEADERS_OF_R,
     MAX_LOAD,
@@ -101,6 +101,8 @@ _SAYS_VERSION = {
     "gem": ["ruby", "-e", "print RUBY_VERSION"],
 }
 AT_ONCE = 60  # packages in one question to the package manager
+# /var/lib/gems/3.3.0/gems/rice-4.12.0/include
+_BUILT_WITH = re.compile(r"(/[^\s:'\"]{1,200}/gems)/([\w-]{1,80})-(\d[\d.]{0,20})/")
 MAX_BACK = 3  # dependencies of a package of CRAN that go back a release
 BESIDE = 1  # file at the same time, of a second build of R beside the first
 MAX_READ = 40  # sources of what others bring
@@ -277,6 +279,7 @@ def get(
     owes: Callable[[str], str] = undeclared,
     tree: Callable[..., dict[str, set[str]]] = cpan.graph,
     past: Callable[[str, str, str], Older | None] = older,
+    of_its_time: Callable[..., list[tuple[str, str]]] = gems_of_its_time,
     compiled_by_posit: Callable[[str, Mapping[str, str], str], set[str]] = posit.compiled,
     lacking_data: Callable[[Iterable[str]], dict[str, str]] = left_out,
     light: Callable[[Iterable[str]], list[str]] = small,
@@ -379,6 +382,9 @@ def get(
             if failed and kind in _LAST_FLAGS:
                 said = report.log.read_text(errors="replace")
                 failed = [one for one in failed if not with_older_c(one, said)]
+            if kind == "gem" and failed and took < WORTH_ANOTHER:
+                said = report.log.read_text(errors="replace")
+                failed = [one for one in failed if not with_what_it_knew(one, said)]
             if failed and took < WORTH_ANOTHER:
                 failed = [one for one in failed if not from_the_past(one)]
             if failed:
@@ -439,6 +445,29 @@ def get(
                     return True
             one.error = error
             return False
+
+        def with_what_it_knew(one: Wanted, said: str) -> bool:
+            """Whether this gem is built with the gems of the day it was released. They are only
+            put before the newer ones while it is built, and the newer ones stay."""
+            where = {name: (at, version) for at, name, version in _BUILT_WITH.findall(said)}
+            built = {name: version for name, (_, version) in where.items()}
+            if not built or not (here := own_version("gem")):
+                return False
+            if not (others := of_its_time(one.name, built, here)):
+                return False
+            error, named = one.error, ", ".join(f"{name} {version}" for name, version in others)
+            say(progress, f"{one} does not build with what it asks for, trying {named}")
+            for name, version in others:
+                execute([*building("gem", [name]), "-v", version], log)
+            first = ":".join(f"{where[name][0]}/{name}-{version}/lib" for name, version in others)
+            flags = f"MAKEFLAGS=-j{wide or room()} -- debugflags=-g0"
+            execute(["env", f"RUBYLIB={first}", flags, *building("gem", [one.name])], log)
+            if look([one], KINDS["gem"]):
+                one.error = error
+                return False
+            newer = ", ".join(f"{name} {built[name]}" for name, _ in others)
+            one.origin += f", built with {named}, of its time, for it does not build with {newer}"
+            return True
 
         def from_the_past(one: Wanted) -> bool:
             """Whether an older release loads, where the newest does not."""

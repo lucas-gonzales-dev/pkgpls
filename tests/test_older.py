@@ -5,7 +5,7 @@ import tarfile
 
 import pytest
 
-from pkgpls.older import _before, allows, older, perl_numbers
+from pkgpls.older import _before, allows, gems_of_its_time, older, perl_numbers
 
 CRAN = "https://cloud.r-project.org/src/contrib"
 
@@ -135,3 +135,37 @@ def test_a_release_of_cran_with_a_dash_is_of_the_series_before_it():
     past = ["4-16", "4-17", "4-18", "5-5"]
     assert _before("5-6", past)[0] == "4-18"  # rjags 5 wants JAGS 5
     assert _before("2.3.1-1", ["2.2.2-5", "2.3.0-5"])[0] == "2.2.2-5"  # runjags
+
+
+def test_the_gems_of_the_day_of_a_release():
+    # taglib-simple 0.1.1 is of January 2025, and takes any rice
+    about = {
+        "version_created_at": "2025-01-11T02:00:00.000Z",
+        "dependencies": {"runtime": [{"name": "rice", "requirements": ">= 0"}]},
+    }
+    rices = [
+        ("4.12.0", "2026-04-20", ">= 3.1"),
+        ("4.3.3", "2024-11-09", ">= 3.1"),
+        ("4.3.2", "2024-10-30", ">= 3.1"),
+        ("4.3.4", "2024-12-01", ">= 9"),
+    ]
+    versions = [
+        {
+            "number": number,
+            "created_at": day,
+            "ruby_version": asks,
+            "platform": "ruby",
+            "prerelease": False,
+        }
+        for number, day, asks in rices
+    ]
+
+    def get(address):
+        return json.dumps(about if address.endswith("/gems/fw.json") else versions).encode()
+
+    built = {"fw": "0.1.1", "rice": "4.12.0", "another": "2"}
+    assert gems_of_its_time("fw", built, "3.3.8", get) == [("rice", "4.3.3")]
+    assert gems_of_its_time("fw", {"rice": "4.3.3"}, "3.3.8", get) == []
+    about["dependencies"]["runtime"][0]["requirements"] = "~> 4.3.0, < 4.3.3"
+    assert gems_of_its_time("fw", built, "3.3.8", get) == [("rice", "4.3.2")]
+    assert gems_of_its_time("fw", built, "3.3.8", lambda address: b"no") == []

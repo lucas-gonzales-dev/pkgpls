@@ -71,6 +71,7 @@ class System:
                 "learn": lambda kind, name: "",
                 "show": lambda kind, name: [],
                 "past": lambda kind, name, here: None,
+                "of_its_time": lambda name, built, here: [],
                 "tree": lambda names, **more: {},
                 "lacking_data": lambda packages: {},
                 "light": lambda packages: [],
@@ -605,6 +606,42 @@ def test_an_older_release_gets_in_where_the_newest_does_not(tmp_path, monkeypatc
     got = system.get("gem:fw", past=lambda kind, name, here: Older("1", "2", "2 does not"))
     assert got.wanted[0].error == "it does not load"
     assert system.built[-1][-3:] == ["fw", "-v", "1"] and got.reports
+
+
+RICE = (
+    "/var/lib/gems/3.3.0/gems/rice-4.12.0/include/rice/rice.hpp:14933:52: error: no member\n"
+    "Gem files will remain installed in /var/lib/gems/3.3.0/gems/fw-0.1.1 for inspection.\n"
+)
+
+
+def test_a_gem_is_built_with_what_there_was_when_it_was_released(tmp_path, monkeypatch):
+    # taglib-simple 0.1.1, of January 2025, does not build with the rice of April 2026
+    monkeypatch.setattr(get, "own_version", lambda kind: "3.3.8")
+    asked, builds = [], True
+
+    def execute(argv, log):
+        system.lines.append(list(argv))
+        if builds and "RUBYLIB=/var/lib/gems/3.3.0/gems/rice-4.3.3/lib" in argv:
+            system.here.add("gem:fw")
+        return 0
+
+    def of_its_time(name, built, here):
+        asked.append((name, built["rice"], here))
+        return [("rice", "4.3.3")]
+
+    system = System(tmp_path, {})
+    system.log.write_text(RICE)
+    got = system.get("gem:fw", execute=execute, of_its_time=of_its_time, past=pytest.fail)
+    assert asked == [("fw", "4.12.0", "3.3.8")]
+    assert ["gem", "install", "--no-document", "rice", "-v", "4.3.3"] in system.lines
+    assert not got.reports and get.told(got)[0].endswith(
+        ", built with rice 4.3.3, of its time, for it does not build with rice 4.12.0"
+    )
+    builds = False  # what it does not mend says what it said
+    system = System(tmp_path, {})
+    system.log.write_text(RICE)
+    got = system.get("gem:fw", execute=execute, of_its_time=of_its_time)
+    assert got.wanted[0].error == "it does not load" and got.reports
 
 
 JAGS = (
