@@ -156,7 +156,7 @@ def wait() -> int:
         ago = time.time() - float(state.get("given", 0))
         if "code" in state and 0 <= ago < GIVEN:
             print(
-                f"pkgpls: it ended with code {state['code']}, and another `pkgpls wait` gave its"
+                f"pkgpls: it ended with code {state['code']}, and another wait for it gave its"
                 f" report {ago:.0f} s ago. If you do not have it: cat {place / 'report'}"
             )
         else:

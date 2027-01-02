@@ -270,6 +270,10 @@ def main(stdin: IO[str] | None = None) -> int:
     except Exception:  # a hook that breaks would show up on every command
         answer = None
     if answer:
+        from .named import as_called
+
+        told = answer.get("hookSpecificOutput", answer)
+        told.update({key: as_called(said) for key, said in told.items() if isinstance(said, str)})
         print(json.dumps(answer))
     return 0
 

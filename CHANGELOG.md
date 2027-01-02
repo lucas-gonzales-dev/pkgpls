@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+The plugins of Claude Code and Codex work without `pipx install pkgpls`: they bring pkgpls with them, and use it where there is
+no other. Until now the hooks said nothing there, and gave no reason. The agent is told the path of that command.
+
 The report of `get` no longer says that a module of CPAN did its own work when all that its tests do is to load it, as the
 one of pEFL.
 

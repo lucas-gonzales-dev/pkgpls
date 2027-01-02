@@ -104,10 +104,12 @@ verdict and the install command, installs the package, asking you as your permis
 and runs the command again.
 
 ```bash
-pipx install pkgpls
 claude plugin marketplace add lucas-gonzales-dev/pkgpls
 claude plugin install pkgpls@pkgpls
 ```
+
+The plugin brings pkgpls with it and needs only Python 3.10 or newer. To use the command yourself too, add
+`pipx install pkgpls`; then the plugin uses that one.
 
 Or inside Claude Code: `/plugin install pkgpls --marketplace lucas-gonzales-dev/pkgpls`.
 
@@ -630,8 +632,8 @@ codex plugin marketplace add lucas-gonzales-dev/pkgpls && codex plugin add pkgpl
 
 The hooks are the part that matters: in our runs the GPT models used the MCP server when asked to, but
 did not call it on their own. One names the package in the output of the command that failed, the other
-stops an install of a name that does not exist before it runs. They need the `pkgpls` program
-(`pipx install pkgpls`), and Codex asks you to review new hooks before they run: type `/hooks`.
+stops an install of a name that does not exist before it runs. They use the `pkgpls` that you installed, or
+else the one that the plugin brings. Codex asks you to review new hooks before they run: type `/hooks`.
 A third one reads your request, here and nowhere else: when it asks to install packages of R, Perl or Ruby by
 name, the agent is told of the `pkgpls get` that does it before it starts by hand.
 

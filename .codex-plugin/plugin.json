@@ -24,7 +24,7 @@
       "command": "sh",
       "args": [
         "-c",
-        "PATH=\"$PATH:$HOME/.local/bin\"; command -v pkgpls >/dev/null && exec pkgpls mcp; command -v uvx >/dev/null && exec uvx pkgpls mcp; exec pipx run pkgpls mcp"
+        "PATH=\"$PATH:$HOME/.local/bin\"; command -v pkgpls >/dev/null && exec pkgpls mcp; OWN=\"${CLAUDE_PLUGIN_ROOT}/plugin/pkgpls\"; [ -f \"$OWN\" ] && exec sh \"$OWN\" mcp; command -v uvx >/dev/null && exec uvx pkgpls mcp; exec pipx run pkgpls mcp"
       ]
     }
   }

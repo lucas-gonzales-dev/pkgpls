@@ -27,6 +27,7 @@ from . import cpan, kept, posit
 from .data import left_out, small
 from .distro import Distro
 from .memory import free, watched
+from .named import as_called
 from .older import Older, gems_of_its_time, older
 from .places import Places, places, shares
 from .runner import (
@@ -858,7 +859,7 @@ def get(
                 fresh = fresh or any(c.verdict != OFFICIAL for c in checks)
             return checks
 
-        say(progress, WAIT)
+        say(progress, as_called(WAIT))
         left = look([one for one in wanted if where(_PROGRAMS[one.kind])], "already here")
         left += [one for one in wanted if one not in left and not one.origin]
         ready = (

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import io
 import json
 import os
@@ -26,6 +27,7 @@ from .distro import (
     supported,
 )
 from .modules import VIRTUALENV, in_words, is_module, needs_system_python
+from .named import as_called
 from .scan import ScanResult, find_missing, find_too_new, is_installed, scan
 from .survey import (
     DRIVER_ADVICE,
@@ -656,6 +658,9 @@ def _version() -> str:
     try:
         return version("pkgpls")
     except PackageNotFoundError:
+        of_plugin = Path(__file__).parents[2] / ".claude-plugin" / "plugin.json"
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            return f"{json.loads(of_plugin.read_text())['version']}, as it came with the plugin"
         return "(not installed)"
 
 
@@ -870,7 +875,7 @@ def _get(args: argparse.Namespace) -> int:
             no_posit=args.no_posit,
             cache=folder(),
         )
-        print("\n".join(map(_safe, told(got))))
+        print("\n".join(_safe(as_called(line)) for line in told(got)))
         leave_out(
             [str(one) for one in got.wanted if one.error],
             [str(one) for one in got.wanted if not one.error],

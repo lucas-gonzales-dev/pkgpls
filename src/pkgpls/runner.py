@@ -37,6 +37,7 @@ from .hook import is_root
 from .memory import free as _free
 from .memory import watched
 from .modules import VIRTUALENV, needs_system_python
+from .named import as_called
 from .needs import BESIDE, RECIPES, is_manifest, named, needs_of, projects_in
 from .sources import (
     COMPILED,
@@ -2142,7 +2143,7 @@ def run(
             for _ in range(MAX_ROUNDS):
                 report.rounds += 1
                 if report.rounds == 1 and (projects or others):
-                    say(progress, turns.WAIT)
+                    say(progress, as_called(turns.WAIT))
                 say(progress, f"round {report.rounds}: {shlex.join(command)[:MAX_WIDTH]}")
                 log.flush()
                 begins = log.tell()
