@@ -115,6 +115,31 @@ for (one in names(sort(-much))) {
   if (is.null(why)) why <- paste0(one, ": ", failed)
 }
 if (!is.null(why)) cat("\\npkgpls-not", gsub("\\n", " ", why), "\\n")
+# Of RcppRedis nothing can be run without a server, and gpt-6-luna gave eleven commands to finding
+# how its object is made. So what it says of its classes of C++, and the code that is not run
+for (one in getNamespaceExports(p)) {
+  made <- get(one, asNamespace(p)); if (!inherits(made, "C++Class")) next
+  ways <- vapply(made@constructors, function(w) c(w$signature, w$docstring), c("", ""))
+  ways <- gsub("std::(__cxx11::)?basic_string<char, std::char_traits<char>, std::allocator<char> >",
+    "string", ways)
+  ways[1, ] <- sub("[(]", ", ", sub("[)]$", "", ways[1, ])); ways[1, ] <- sub(", $", "", ways[1, ])
+  cat("\\n", paste0("pkgpls-code new(", ways[1, ], ")  # ", ways[2, ], "\\n"), sep = "")
+  cat("pkgpls-code # its methods: print(", one, ")\\n", sep = "")
+}
+most <- 0; best <- NULL
+for (one in names(db)) {
+  code <- tempfile()
+  tools::Rd2ex(db[[one]], code, commentDontrun = FALSE, commentDonttest = FALSE)
+  if (!file.exists(code)) next
+  lines <- tryCatch(parse(code), error = function(e) NULL)
+  uses <- length(intersect(all.names(lines), getNamespaceExports(p))) + (one == p) * 1000
+  if (uses > most) { most <- uses; best <- c(one, code) }
+}
+if (!is.null(best)) {
+  code <- readLines(best[2], warn = FALSE); code <- code[!grepl("^(###|[[:space:]]*#|$)", code)]
+  code <- code[trimws(code) != sprintf("library(%s)", p)]
+  cat("\\n", paste0("pkgpls-code ", shown(code, best[1]), "\\n"), sep = "")
+}
 })"""
 _PERL_SAYS = """
 my $m = $ENV{PKGPLS_NAME}; (my $f = "$m.pm") =~ s{::}{/}g; require $f;
@@ -248,6 +273,8 @@ def tried(kind: str, name: str) -> str:
                 if without
                 else ""
             )
+        if code := re.findall(r"^ ?pkgpls-code (.*)$", said, re.M):
+            _CODE_OF[name] = [*code, "# of this, nothing was run here"]
         stops = re.search(r"^pkgpls-not (.{1,160})", said, re.M)
         # It wants another package, that it only suggests: this says nothing of it
         if stops and not re.search(r"no package called|elapsed time limit|required", stops[1]):
@@ -340,6 +367,15 @@ def _only_loads(test: Path) -> bool:
 _OF_MANUALS = re.compile(r"(?:Test::)?Pod(?:::|$)|Test::(?:Spelling|CPAN|Kwalitee|Perl::Critic)\b")
 
 
+# t/00prepare.t of URPM makes a package with rpmbuild. `get` said that it fails, and all eight runs
+# of set 31 looked for the fault, which was not in URPM
+_NO_PROGRAM = re.compile(
+    r"Can't exec \"([\w.+-]{1,40})\": (?!Permission)"  # and why, in the language of its user
+    r"|^(?:/bin/)?(?:ba|da)?sh: (?:line )?\d+: ([\w.+-]{1,40}): (?:command )?not found$",
+    re.M,
+)
+
+
 def _tested(built: Path, name: str) -> str:
     """Those of its tests that end in a few seconds in all: Game::Brandubh has 37 files, and some
     of them take ten."""
@@ -348,6 +384,8 @@ def _tested(built: Path, name: str) -> str:
     reasons: list[str] = []
     late = 0
     lacking: list[str] = []
+    programs: list[str] = []
+    fails: list[str] = []
 
     def run(file: str) -> tuple[int, str]:
         left = MAX_TESTS - (time.monotonic() - start)
@@ -366,14 +404,20 @@ def _tested(built: Path, name: str) -> str:
             late += 1
             continue
         if code:
-            return f"t/{file} of its own tests fails"
+            programs += [one or other for one, other in _NO_PROGRAM.findall(said)]
+            fails.append(file)
+            continue
         skips = re.search(r"^1\.\.0\b(?: *# *skip\w*:? *(.*))?", said, re.M | re.I)  # all it has
         passed, skipped = passed + (not skips), skipped + bool(skips)
         works = works or not (skips or _only_loads(built / "t" / file))
         if skips and skips[1] and not re.search(r"\bauthor|\brelease", skips[1], re.I):
             reasons.append(skips[1].strip()[:80])
+    if fails and not programs:
+        return f"t/{fails[0]} of its own tests fails"
+    programs = list(dict.fromkeys(programs))
     wanted = dict.fromkeys(m for said in reasons for m in _MODULE.findall(said))
-    _WANTED_BY[name] = [module for module in wanted if not _OF_MANUALS.match(module)]
+    _WANTED_BY[name] = [f"bin:{program}" for program in programs]
+    _WANTED_BY[name] += [module for module in wanted if not _OF_MANUALS.match(module)]
     if not works:
         return ""
     # Opus 5.6 read the log to know why 14 of 48 had not run
@@ -384,10 +428,15 @@ def _tested(built: Path, name: str) -> str:
     if lacking:
         wants = ", ".join(dict.fromkeys(lacking))
         why.append(f"{len(lacking)} not run, for want of {wants}, that only the tests load")
-    if late:  # Sonnet 5.6 built it again with `cpanm --test-only` for them, 49 s
+    if fails:  # one prepares what the others read
+        calls = " and ".join(programs)
+        why.append(f"{len(fails)} stop for want of {calls}, which they call")
+    if late > passed:  # Sonnet 5.6 built it again with `cpanm --test-only` for them, 49 s
         everything = f"cd {built} && prove -j{TESTS_AT_ONCE} -b t"
         why.append(f"{late} not run, for the limit of {MAX_TESTS} s; all of them: {everything}")
-    rest = f", none failed ({', '.join(why)})" if why else ""
+    elif late:  # where the command was shown for one of 18, four runs of eight gave it 25 to 45 s
+        why.append(f"{late} took more than the {MAX_TESTS} s that they have here")
+    rest = f"{'' if fails else ', none failed'} ({', '.join(why)})" if why else ""
     return f"{passed} of the {len(files)} files of its own tests ran and pass{rest}"
 
 

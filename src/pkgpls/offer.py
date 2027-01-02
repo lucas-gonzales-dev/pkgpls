@@ -112,12 +112,12 @@ def early(names: Sequence[str]) -> str:
 
 
 # In set 20 gpt-6.3-astra read what `get` does, did all by hand, and spent twice what it had spent
-# with it. Only what docs/benchmark.md has, and the worst of it too: sets 19 to 30, by round
+# with it. Only what docs/benchmark.md has, and the worst of it too: sets 19 to 31, by round
 MEASURED = (
-    "In the last twelve sets measured, 72 projects and four models, each against itself without"
-    " pkgpls, the cost in tokens was lower in 74 of the 77 rounds that used `get`, and at worst"
-    " 46% higher. In the last four it was lower in all 31, by 26% to 94%, and gpt-6.3-astra, the"
-    " dearest of the four, spent 48% less, though in the last one it took 54% more time."
+    "In the last thirteen sets measured, 78 projects and four models, each against itself without"
+    " pkgpls, the cost in tokens was lower in 82 of the 85 rounds that used `get`, and at worst"
+    " 46% higher. In the last five it was lower in all 39, by 26% to 94%, and gpt-6.3-astra, the"
+    " dearest of the four, spent 48% less, though in the last two it took 54% and 20% more time."
     " In the 7 rounds that it did by hand it saved nothing."
 )
 # Sonnet 5.6 looked at the command, saw that it can use Posit, which its user had not named, and

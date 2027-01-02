@@ -1010,10 +1010,10 @@ def get(
                     package = (
                         ready_name(Wanted("gem", name), distro)
                         if of_gem
-                        else provider(f"perl:{name}", distro)
+                        else provider(name if name.startswith("bin:") else f"perl:{name}", distro)
                     )
                     if package:
-                        named_by[package] = name
+                        named_by[package] = name.removeprefix("bin:")
                 few = light(named_by)
                 for package in install(few) & set(few) & set(got.installed):
                     got.unasked.add(package)

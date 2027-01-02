@@ -880,6 +880,18 @@ def test_what_its_tests_skip_without_is_installed_and_they_run_again(tmp_path):
     assert "  libdbd-sqlite3-perl: DBD::SQLite, for tests of cpan:Punk" in get.told(got)
 
 
+def test_a_program_that_its_tests_call_is_installed_and_they_run_again(tmp_path):
+    system, runs = System(tmp_path, {"rpm": "bin:rpmbuild"}, builds=["cpan:URPM"]), []
+
+    def use(kind, name):
+        runs.append("rpm" in str(system.lines))
+        return "ran"
+
+    got = system.get("cpan:URPM", use=use, light=list, skips=lambda name: ["bin:rpmbuild"])
+    assert runs == [False, True]
+    assert "  rpm: rpmbuild, for tests of cpan:URPM" in get.told(got)
+
+
 def test_what_a_part_of_a_module_wants_and_nothing_declares_is_brought(tmp_path):
     offers = {"libanyevent-perl": "perl:AnyEvent", "libtry-tiny-perl": "perl:Try::Tiny"}
     system = System(tmp_path, offers, builds=["cpan:Net::Libwebsockets"])

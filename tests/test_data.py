@@ -35,6 +35,26 @@ def test_the_data_of_a_library_is_named_and_its_programs_are_not():
     assert said == {"hunspell-en-us": "libhunspell-1.7-0", "ca-certificates": "libcurl4t64"}
 
 
+def test_what_must_be_of_the_version_of_a_library_is_a_part_of_it():
+    # URPM has librpm10 read /usr/lib/rpm/rpmrc, and only rpm-common has it
+    here = (
+        "librpm-dev\tii \tlibdevel\tlibrpm10 (= 4.20.1+dfsg-3)\t\t\n"
+        "librpm10\tii \tlibs\tlibc6\trpm-common (= 4.20.1+dfsg-3), rpm-tools (>= 4)\t"
+    )
+    shown = "Package: rpm-common\nArchitecture: amd64\n\nPackage: rpm-tools\nArchitecture: amd64"
+    ask = lambda command: here if command[0] == "dpkg-query" else shown  # noqa: E731
+    assert left_out(["librpm-dev"], ask) == {"rpm-common": "librpm10"}
+
+
+def test_what_begins_to_run_by_itself_is_not_small():
+    shown = (
+        "Package: redis-server\nPre-Depends: init-system-helpers (>= 1.54~)\nSize: 60000\n\n"
+        "Package: nginx\nDepends: nginx-common\nSection: httpd\nSize: 600000\n\n"
+        "Package: rpm\nDepends: rpm-common (= 4)\nSection: admin\nSize: 120000\n"
+    )
+    assert small(["redis-server", "nginx", "rpm"], lambda command: shown) == ["rpm"]
+
+
 def test_another_that_does_the_same_is_enough():
     portuguese = "\nhunspell-pt-br\tii \ttext\t\t\thunspell-dictionary, hunspell-dictionary-pt"
     assert left_out(["libtext-hunspell-perl"], asker(HERE + portuguese)) == {}

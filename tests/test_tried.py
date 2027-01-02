@@ -131,6 +131,51 @@ def test_a_test_that_wants_a_module_that_is_not_there_has_not_failed(tmp_path):
     assert tried._tested(tmp_path, "X") == "t/3.t of its own tests fails"
 
 
+@pytest.mark.skipif(not shutil.which("perl"), reason="it runs Perl")
+def test_a_test_that_calls_a_program_that_is_not_there_has_not_failed(tmp_path):
+    # Of URPM: t/00prepare.t makes a package with rpmbuild, and t/01setter-getter.t reads it
+    (tmp_path / "t").mkdir()
+    (tmp_path / "blib/lib").mkdir(parents=True)
+    (tmp_path / "blib/arch").mkdir()
+    fine = "print qq{1..1\\nok 1\\n};\n"
+    makes = "use warnings; system('no-such-rpmbuild', '-ba') and exit 1;\n"
+    (tmp_path / "t/00prepare.t").write_text(makes)
+    (tmp_path / "t/01reads.t").write_text("print qq{1..1\\nnot ok 1\\n}; exit 1;\n")
+    (tmp_path / "t/02packs.t").write_text("system('echo a | no-such-xz -9') and exit 1;\n")
+    (tmp_path / "t/03fine.t").write_text(fine)
+    said = tried._tested(tmp_path, "URPM")
+    assert said.startswith("1 of the 4 files of its own tests ran and pass (3 stop for")
+    assert "want of no-such-rpmbuild and no-such-xz, which" in said and "fails" not in said
+    assert tried.skipped_for("URPM") == ["bin:no-such-rpmbuild", "bin:no-such-xz"]
+
+
+def test_for_one_slow_test_no_command_for_all_of_them_is_given(tmp_path, monkeypatch):
+    (tmp_path / "t").mkdir()
+    for name in "123":
+        (tmp_path / f"t/{name}.t").touch()
+    monkeypatch.setattr(
+        tried, "_said", lambda argv, *more: (124, "") if argv[-1] == "t/2.t" else (0, "ok")
+    )
+    said = tried._tested(tmp_path, "Grpc::XS")
+    assert "none failed (1 took more than the 4 s" in said and "prove" not in said
+
+
+def test_how_an_object_is_made_is_shown_where_nothing_could_run(monkeypatch):
+    said = (
+        "\npkgpls-code new(Redis, string, int)  # constructor with host and port\n"
+        "pkgpls-code # its methods: print(Redis)\n\npkgpls-code x <- new(Redis)\n"
+    )
+    monkeypatch.setattr(tried, "_said", lambda argv, name, folder: (0, said))
+    assert tried.tried("cran", "RcppRedis") == ""
+    assert tried.usage("cran", "RcppRedis") == [
+        "library(RcppRedis)",
+        "new(Redis, string, int)  # constructor with host and port",
+        "# its methods: print(Redis)",
+        "x <- new(Redis)",
+        "# of this, nothing was run here",
+    ]
+
+
 def test_what_takes_long_is_stopped_with_what_it_started(tmp_path):
     start = time.monotonic()
     code, _ = tried._said(["sh", "-c", "sleep 30 & sleep 30"], "x", tmp_path, 0.3)
