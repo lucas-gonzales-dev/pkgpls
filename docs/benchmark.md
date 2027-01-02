@@ -1007,6 +1007,9 @@ saying its cost is left out of the cost on both sides, and is told. The checks w
 - What is left to spend is on trying what was installed. gpt-6.3-astra gave some ten commands for it in each round. For pEFL our report said that it "did its own work", for its one test passes, and that test only
   loads it (demand 153).
 
+**By round, sets 19 to 29.** With the three sets above and the one round of set 26, and counted as in sets 19 to 25: with `get`, 70 rounds, and the cost was lower in 67 of them. The three in which it was not are all
+before set 26, and the worst was 46% higher. In sets 27 to 29 it was lower in all 24, by 26% at least and 94% at most, and gpt-6.3-astra spent $1.76 where without pkgpls it spent $3.80, 54% less.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
