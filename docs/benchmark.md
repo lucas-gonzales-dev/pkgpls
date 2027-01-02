@@ -946,6 +946,21 @@ A dictionary is part of the work of two of them: RcppMeCab has to take a sentenc
 Seen while the checks were written, with all six built by hand, and nothing in pkgpls was changed for it: RcppMeCab does not build until `dpkg-dev` is here, for the RcppParallel of Debian runs
 `dpkg-architecture` when it loads. The checks pass 6 of 6 there, and 0 of 6 on the bare system. Gtk2::Spell wants a screen, and the check installs its own.
 
+**Result: three of the four models met the goal, and gpt-6.3-astra did not, for its time.** With pkgpls all six worked in the eight runs. Without it, in seven: Haiku left RcppMeCab loaded and with no dictionary in one.
+
+| Model, sum of two rounds | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Goal |
+|---|---|---|---|---|---|---|---|
+| gpt-6-luna | $0.145 | $0.017 | **-88%** | 2158 | 773 | -64% | met |
+| Claude Haiku 5.5 | $0.077 | $0.019 | **-75%** | 1522 | 706 | -54% | met |
+| Claude Sonnet 5.6 | $0.688 | $0.251 | **-63%** | 1687 | 680 | -60% | met |
+| gpt-6.3-astra | $1.272 | $0.637 | **-50%** | 547 | 677 | +24% | **not met**: at most 10% more time |
+
+- All four used `get` in both rounds. gpt-6.3-astra gave it as its first command in both, on projects that were new.
+- `get` had all six ready at the first try in the eight runs, in 253 to 296 s. gpt-6.3-astra does the whole task by hand in some 274 s, so it could not win in time. Most of it is Gtk2, whose `gtk+-2.0` was not read
+  from its Makefile.PL: its build failed, and began again only after all the others (demand 150).
+- The network did not answer one of our probes, which are 10 s apart, at 21:50:30, while gpt-6-luna ran with pkgpls in the first round. The run went on and is counted.
+- It is not known what each change gave: the plugin for Codex, the answer to the request, and the offer after `apt-get update` are all new since set 26.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
