@@ -1232,7 +1232,20 @@ def forecast_of(needs: Mapping[str, str | None], asked: Sequence[str], distro: D
     headers = [name for name in asked if name.endswith((".h", ".hpp"))] if configs else []
     of_headers = {provider(name, distro) for name in headers}
     now |= {p for name in configs if (p := provider(name, distro)) and p in of_headers}
-    return now
+    return now | _of_one_name(asked, distro)
+
+
+def _of_one_name(asked: Sequence[str], distro: Distro) -> set[str]:
+    """What a module of pkg-config brings, where a header has its name: gtkspell-2.0 and
+    gtkspell/gtkspell.h. Such a header is in a folder of its version, so its package is not known,
+    or it is the one of another version: gtk/gtk.h is of GTK 3, and Gtk2 asks for gtk+-2.0."""
+    folders = {name.partition("/")[0] for name in asked if re.fullmatch(r"[\w-]+/.+\.h(pp)?", name)}
+    found: dict[str, set[str]] = {}
+    for name in asked:
+        stem = re.match(r"pc:([a-z]{3,})", name)
+        if stem and stem[1] in folders and (package := provider(name, distro)):
+            found.setdefault(stem[1], set()).add(package)
+    return {package for ones in found.values() if len(ones) == 1 for package in ones}
 
 
 def run(

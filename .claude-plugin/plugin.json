@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "IN=$(cat); case $IN in *CRAN*|*CPAN*|*[Pp]erl*|*[Rr]uby*|*gem*|*\" R \"*|*'R pack'*|*'R lib'*|*'de R'*|*'for R'*) ;; *) exit 0 ;; esac; PATH=\"$PATH:$HOME/.local/bin\"; command -v pkgpls-hook >/dev/null 2>&1 || exit 0; printf %s \"$IN\" | pkgpls-hook",
+            "command": "IN=$(cat); case $IN in *CRAN*|*CPAN*|*[Pp]erl*|*[Rr]uby*|*gem*|*\" R \"*|*'R pack'*|*'R lib'*|*'de R'*|*'for R'*|*'para R'*|*'in R'*|*'em R'*|*'no R'*) ;; *) exit 0 ;; esac; PATH=\"$PATH:$HOME/.local/bin\"; command -v pkgpls-hook >/dev/null 2>&1 || exit 0; printf %s \"$IN\" | pkgpls-hook",
             "timeout": 60
           }
         ]

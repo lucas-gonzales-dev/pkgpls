@@ -28,6 +28,7 @@ from .data import left_out, small
 from .distro import Distro
 from .memory import free, watched
 from .older import Older, gems_of_its_time, older
+from .places import Places, places, shares
 from .runner import (
     HEADERS_OF_R,
     MAX_LOAD,
@@ -285,6 +286,7 @@ def get(
     light: Callable[[Iterable[str]], list[str]] = small,
     skips: Callable[[str], list[str]] = skipped_for,
     lack: Callable[[str], tuple[list[str], dict[str, str]]] = parts_lack,
+    share: Callable[[], bool] = shares,
     no_posit: bool = False,
     cache: Path | None = None,  # of what other runs compiled
     progress: IO[str] | None = None,
@@ -522,19 +524,21 @@ def get(
 
             spent: list[tuple[float, float, str]] = []
 
-            def one_of_them(name: str) -> None:
+            def one_of_them(name: str, at: Places | None) -> None:
                 # Its log and its sources, apart from the others'. Those of what was asked for stay
                 # where cpanm keeps them, for their own tests are run from there
                 home = tempfile.mkdtemp(dir=folder)
-                own = [f"MAKEFLAGS={_WITHOUT_DEBUG['cpan']}"]
+                own = [f"MAKEFLAGS={at.flags if at else ''}{_WITHOUT_DEBUG['cpan']}"]
                 own += [] if name in names else [f"PERL_CPANM_HOME={home}"]
-                since = time.monotonic()
-                with Path(home, "said").open("wb") as said:
+                place = at.one() if at else contextlib.nullcontext()
+                with place, Path(home, "said").open("wb") as said:
+                    since = time.monotonic()
                     execute(["env", *own, *building("cpan", [name])], said)
                 spent.append((since - start, time.monotonic() - since, name))
 
             say(progress, f"{len(needs)} distributions of CPAN, {jobs} at a time")
-            cpan.in_order(needs, one_of_them, jobs)
+            with places(folder, jobs, shared=share()) as at:
+                cpan.in_order(needs, lambda name: one_of_them(name, at), jobs)
             for since, seconds, name in sorted(spent):  # which one holds the others
                 after = " ".join(sorted(needs[name]))
                 log.write(f"# at {since:.0f} s, {seconds:.0f} s: {name}, after {after}\n".encode())

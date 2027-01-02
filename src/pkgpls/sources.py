@@ -60,7 +60,7 @@ _ASKED_BY_VARIABLE = re.compile(r"\bPKGConfig\.have_package\(?\s*([a-z_]\w{0,40}
 # Net::LibAsyncNS: `$build->use_pkgconfig( "libasyncns", ...`. Without it there the build compiles a
 # copy, and twelve distributions of CPAN that do that, in 26 s and not 3
 _ASKED_BY_PERL = re.compile(
-    r"(?:->\s*use_pkgconfig|\bPkgConfig->\w+)\(\s*['\"]([A-Za-z][\w+.-]{0,59})['\"]"
+    r"(?:->\s*use_pkgconfig|\bPkgConfig->\w+)\s*\(\s*['\"]([A-Za-z][\w+.-]{0,59})(?:['\"]|\s*[<>=])"
 )
 # Net::Libwebsockets: my $PKG = 'libwebsockets'; and then ExtUtils::PkgConfig->exists($PKG)
 _ASKED_BY_SCALAR = re.compile(r"\bPkgConfig->\w+\(\s*\$([A-Za-z_]\w{0,40})\b")

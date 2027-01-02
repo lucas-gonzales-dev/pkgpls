@@ -73,6 +73,7 @@ class System:
                 "past": lambda kind, name, here: None,
                 "of_its_time": lambda name, built, here: [],
                 "tree": lambda names, **more: {},
+                "share": lambda: False,
                 "lacking_data": lambda packages: {},
                 "light": lambda packages: [],
                 "skips": lambda name: [],

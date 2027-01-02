@@ -180,3 +180,15 @@ def test_what_an_r_package_calls_and_only_suggests_is_known():
     }
     source = upstream.read_all([("cran", "fw")], pages.__getitem__)["cran", "fw"]
     assert source.uses == ["json"]  # plots brings what fw does not
+
+
+def test_a_module_and_a_header_of_one_name_are_enough():
+    # Gtk2 was built only after all the others, in the eight runs of set 27
+    def wants(*asks):
+        return upstream.packages_for("cpan", "Fw::None", upstream.Source(list(asks)), DEBIAN)
+
+    assert wants("pc:gtkspell-2.0", "gtkspell/gtkspell.h") == {"libgtkspell-dev"}
+    assert wants("pc:gtk+-2.0", "gtk/gtk.h") == {"libgtk2.0-dev"}
+    assert wants("pc:gtkspell-2.0", "gtk2perl.h") == set()  # one word alone
+    both = wants("pc:gtk+-2.0", "pc:gtk+-3.0", "gtk/gtk.h")  # which one, the build will say
+    assert "libgtk2.0-dev" not in both

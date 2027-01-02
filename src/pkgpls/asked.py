@@ -28,10 +28,12 @@ _THINGS = {
 }
 _GEMS = {"gem", "gems"}
 _OF = {"of", "from", "for", "de", "do", "para"}
+_IN = {"in", "em", "no"}
 _AND = {"and", "e", "y", "&", ","}
 # What is asked is to have them. "Plot this with the R package ggplot2" is not that
 _INSTALL = {"install", "reinstall", "instala", "instale", "instalar"}
 _NEED = {"need", "needs", "preciso"}
+_FAR = 2 * MAX_NAMES + 3  # words
 _NO = {"don't", "dont", "not", "never", "without", "não", "nao", "sem", "t"}
 _WORDS = set(
     """
@@ -43,6 +45,12 @@ modules install installs build get need instala instale instalar please latest n
 missing required following native right same r two three four five six both
 """.split()  # noqa: SIM905
 )
+
+
+def _said_after(words: list[str]) -> str:
+    """The kind that is named after a list, as in "sf and terra for R"."""
+    after = [word.lower().rstrip(".:-") for word in words[len(_with_and(words)) :][:2]]
+    return _KIND.get(after[1], "") if len(after) == 2 and after[0] in _OF | _IN else ""
 
 
 def _named(words: list[str]) -> list[tuple[str, int, int]]:
@@ -61,8 +69,14 @@ def _named(words: list[str]) -> list[tuple[str, int, int]]:
             size, kind = 3, _KIND[rest[1]]
         elif here in _THINGS and rest[:1] and rest[0] in _KIND:
             size, kind = 2, _KIND[rest[0]]
+        elif (here in _THINGS or here in _INSTALL) and (
+            kind := _said_after(words[at + 1 :][:_FAR])
+        ):
+            found.append((kind, -1, at + 1))  # what is before it is no name
+            kind, size = "", 1
         if kind:
-            found.append((kind, at, at + size))
+            # "rugged (ruby gem)"
+            found.append((kind, at - 1 if at and low[at - 1] == "(" else at, at + size))
         at += size or 1
     return found
 
@@ -108,7 +122,9 @@ def projects(request: str) -> list[str]:
         _INSTALL.intersection(low)
         or {"get", "working"} <= set(low)
         or {"set", "up"} <= set(low)
-        or any(_NEED.intersection(low[max(0, start - 2) : start]) for _, start, _ in named)
+        or any(
+            _NEED.intersection(low[max(0, start - 2) : start]) for _, start, _ in named if start > 0
+        )
     ):
         return []
     # "the R packages A, B": the kind that is before a list wins, for A can be before "gem" too
@@ -116,7 +132,7 @@ def projects(request: str) -> list[str]:
         rest = words[end : end + 2 * MAX_NAMES + 1]
         for name in _listed(_with_and(rest[1:] if rest[:1] == [":"] else rest), kind):
             found.setdefault(name, kind)
-    for kind, start, _ in named:
+    for kind, start, _ in [one for one in named if one[1] >= 0]:
         before = _with_and(words[max(0, start - 2 * MAX_NAMES) : start][::-1])
         for name in _listed(before, kind)[::-1]:
             found.setdefault(name, kind)

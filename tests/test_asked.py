@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 import time
 from io import StringIO
 from pathlib import Path
@@ -10,7 +11,8 @@ import pytest
 
 from pkgpls import asked, hook, offer
 
-BOX = (Path(__file__).parent / "agents/box.sh").read_text()
+ROOT = Path(__file__).parents[1]
+BOX = (ROOT / "tests/agents/box.sh").read_text()
 
 
 @pytest.mark.parametrize(
@@ -32,7 +34,16 @@ BOX = (Path(__file__).parent / "agents/box.sh").read_text()
         ),
         ("set up sf and terra packages for R", "cran:sf cran:terra"),
         ("install the Ruby gem `pg`, then run the app", "gem:pg"),
+        ("Install the packages sf and terra for R, please", "cran:sf cran:terra"),
+        ("Now install sf, terra and units in R", "cran:sf cran:terra cran:units"),
+        ("instala os pacotes sf e terra para R", "cran:sf cran:terra"),
+        ("I need rugged (ruby gem) working", "gem:rugged"),
         # Not asked for, or no name that is sure
+        ("Install this tool for R", ""),
+        ("Install what is missing in R", ""),
+        ("Install the package for R", ""),
+        ("Install the dependencies for Ruby", ""),
+        ("Install numpy and scipy for Python, we have no R", ""),
         ("Plot this with the R package ggplot2", ""),
         ("Install the R packages that the README wants", ""),
         ("don't install the gem nokogiri", ""),
@@ -88,3 +99,30 @@ def test_a_long_request_takes_no_time(piece):
     start = time.process_time()
     asked.projects(request[: asked.MAX_REQUEST])
     assert time.process_time() - start < 1
+
+
+def test_the_plugins_let_through_what_is_answered(tmp_path):
+    # The shell looks first, for Python does not start at each request
+    (tmp_path / "pkgpls-hook").write_text("#!/bin/sh\ncat\n")
+    (tmp_path / "pkgpls-hook").chmod(0o755)
+    plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+    command = plugin["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"]
+
+    def heard(request):
+        said = subprocess.run(
+            ["sh", "-c", command],
+            input=json.dumps({"prompt": request}),
+            env={"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": "/nonexistent"},
+            capture_output=True,
+            text=True,
+        )
+        return said.stdout
+
+    for request in (
+        "Now install sf, terra and units in R",
+        "instala os pacotes sf e terra para R",
+        "I need rugged (ruby gem) working",
+        "please install DBD::Pg for perl",
+    ):
+        assert asked.projects(request) and heard(request)
+    assert heard("Explain this function") == ""

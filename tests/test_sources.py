@@ -93,9 +93,13 @@ def test_a_module_of_perl_that_asks_pkg_config_says_what_for():
    alien           => "Alien::Libasyncns", # yes, capitalised differently
 );
 my %more = ExtUtils::PkgConfig->find('fuse3');
-"""  # the first as in the Build.PL of Net::LibAsyncNS 0.05
+unless (eval { %gtk = ExtUtils::PkgConfig->find ("gtk+-2.0 >= $build_reqs{'Gtk+'}");
+my %spell = ExtUtils::PkgConfig->find('gtkspell-2.0 >= '
+    .$build_reqs{GtkSpell});
+"""  # of Net::LibAsyncNS 0.05, and of Gtk2 1.24993 and Gtk2::Spell 1.05, the last two
     names = sources.names_of_source(_tar({"Net-LibAsyncNS-0.05/Build.PL": build}))
-    assert {"pc:libasyncns", "pc:fuse3"} <= set(names) and "pc:Alien" not in names
+    assert {"pc:libasyncns", "pc:fuse3", "pc:gtk+-2.0", "pc:gtkspell-2.0"} <= set(names)
+    assert "pc:Alien" not in names
 
 
 def test_a_name_that_perl_keeps_in_a_variable_is_read():

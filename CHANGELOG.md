@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+`get` builds what comes from CPAN sooner where make is 4.4 or newer: the builds that run side by side share their places,
+so the last one has all the processors. Gtk2 took 191 s with one file at a time, and takes 87 s. It also installs the library of a module before the
+build when a header has its name, as gtkspell-2.0 and gtkspell/gtkspell.h.
+
 A gem that does not build with the newest of the gems it asks for is built with those of the day it was released:
 taglib-simple takes any rice, and its C++ is of the rice 4.3.3 of its time. The newer one stays installed.
 
