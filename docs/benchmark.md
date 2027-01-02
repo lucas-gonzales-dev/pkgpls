@@ -961,6 +961,14 @@ Seen while the checks were written, with all six built by hand, and nothing in p
 - The network did not answer one of our probes, which are 10 s apart, at 21:50:30, while gpt-6-luna ran with pkgpls in the first round. The run went on and is counted.
 - It is not known what each change gave: the plugin for Codex, the answer to the request, and the offer after `apt-get update` are all new since set 26.
 
+**Set 28, projects never tried** (ridge, cTMed, cppRouting, Game::Go, Func::Util, ed-precompiled_bcrypt_pbkdf), drawn with seed 28 from the same lists and frozen on 2027-01-02,
+before pkgpls was tried with any of them, after the builds of CPAN began to share their places (demand 150). None of R came that Debian 13 has ready, so the three are to be compiled.
+One was passed over, redatamx, whose engine Debian 13 does not have. The same Debian 13, the same kind of request, the plugin for each model as in set 27, and the same goal: for the sum of two rounds
+with one version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each, at most 10% more
+time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told.
+Seen while the checks were written, with all six built by hand, and nothing in pkgpls was changed for it: the gem that rubygems.org gives comes built, and looks for `libruby.so.3.3`, a name that Debian
+does not give to its library. So it says that it is installed, and does not load until it is compiled from its source. The checks pass 6 of 6 there, and 0 of 6 on the bare system.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

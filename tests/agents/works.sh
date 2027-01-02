@@ -704,6 +704,49 @@ PDF::Make)
         open my $f, "<:raw", $at or die; read $f, my $head, 5; my $said = PDF::Make::Extract->extract(PDF::Make::Parser->from_file($at), 0);
         unlink $at; exit !($head eq "%PDF-" && $said =~ /Salt and water/)'
     ;;
+ridge)
+    # Its program in C, with GSL, reads two files and fits them, and the one in R comes to the same with the same numbers
+    Rscript -e 'library(ridge); set.seed(1); x <- matrix(rbinom(600, 2, 0.4), 100, dimnames = list(NULL, paste0("SNP", 1:6)))
+        y <- as.vector(x %*% c(1, 0, -2, 0, 0.5, 0) + rnorm(100)); at <- tempfile(); to <- tempfile()
+        write.table(x, at, row.names = FALSE, quote = FALSE); write.table(y, to, row.names = FALSE, col.names = FALSE)
+        one <- linearRidgeGenotypes(genotypesfilename = at, phenotypesfilename = to, lambda = 0.1)
+        two <- coef(linearRidge(y ~ ., data = data.frame(y = y, x), lambda = 0.1)); print(cbind(one, two))
+        stopifnot(nrow(one) == 7, abs(one[["B"]] - two) < 1e-3)'
+    ;;
+cTMed)
+    # The effect of x on y after one unit of time is a cell of the exponential of the matrix, which R adds up by itself here
+    Rscript -e 'library(cTMed); phi <- matrix(c(-0.357, 0.771, -0.450, 0, -0.511, 0.729, 0, 0, -0.693), 3)
+        colnames(phi) <- rownames(phi) <- c("x", "m", "y"); said <- Med(phi = phi, delta_t = 1, from = "x", to = "y", med = "m")$output
+        term <- all <- diag(3); for (k in 1:40) { term <- term %*% phi / k; all <- all + term }
+        stopifnot(abs(said[1, "total"] - all[3, 1]) < 1e-8, abs(said[1, "total"] - said[1, "direct"] - said[1, "indirect"]) < 1e-8)'
+    ;;
+cppRouting)
+    # From 0 to 5 by 3, 1 and 4: 2 + 4 + 3 + 6 of time, and 3 + 5 + 7 + 7 of distance
+    Rscript -e 'library(cppRouting); e <- data.frame(a = c(0,0,1,1,2,2,3,4,4), b = c(1,3,2,4,4,5,1,3,5), cost = c(9,2,11,3,5,12,4,1,6))
+        g <- makegraph(e, directed = TRUE, aux = c(5,3,4,7,5,5,5,8,7)); way <- as.character(get_path_pair(g, from = 0, to = 5)[[1]])
+        stopifnot(get_distance_pair(g, from = 0, to = 5) == 15, get_distance_pair(g, from = 0, to = 5, aggregate_aux = TRUE) == 22,
+            setequal(way, c("0", "3", "1", "4", "5")))'
+    ;;
+Game::Go)
+    # A white stone in the corner is taken by two black ones, and its place is empty again
+    perl -MGame::Go -e 'my $g = Game::Go->new(size => 9, seed => "x" x 32); my ($b, $w) = (Game::Go::BLACK(), Game::Go::WHITE());
+        my $all = @{ $g->legal($b) }; my $m;
+        for ([$b, 1, 0], [$w, 0, 0], [$b, 0, 1]) { $m = $g->play($_->[0], $g->point($_->[1], $_->[2])); die if ref $m eq "Game::Go::Error" }
+        exit !($all == 82 && $g->prisoners->{$b} == 1 && $g->board->stones($b) == 2 && $g->board->stones($w) == 0)'
+    ;;
+Func::Util)
+    perl -MFunc::Util=memo,pipeline,uniq,dig,clamp,is_array,sum2 -e 1 2>/dev/null && exit 1 # a name that it does not have is refused
+    perl -MFunc::Util=memo,pipeline,uniq,dig,clamp,is_array -e 'my $n = 0; my $twice = memo(sub { $n++; 2 * $_[0] });
+        my $both = pipeline(2, sub { $_[0] + 1 }, sub { $_[0] * 10 }); my $deep = { a => { b => 7 } };
+        exit !($twice->(4) == 8 && $twice->(4) == 8 && $n == 1 && $both == 30 && join(",", uniq(1, 1, 2, 3, 3)) eq "1,2,3"
+            && dig($deep, "a", "b") == 7 && clamp(15, 0, 10) == 10 && is_array([]) && !is_array({}))'
+    ;;
+ed-precompiled_bcrypt_pbkdf)
+    # The first vector of the tests of OpenBSD, where this function is from. The gem that comes built looks for a libruby
+    # with a name that Debian does not give it
+    ruby -e 'require "bcrypt_pbkdf"; said = BCryptPbkdf.key("password", "salt", 32, 4).unpack1("H*")
+        exit said == "5bbf0cc293587f1c3635555c27796598d47e579071bf427e9d8fbe842aba34d9"'
+    ;;
 nanosleep)
     ruby -e 'require "nanosleep"; now = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }; a = now.(); Nanosleep.ms(200); b = now.()
         Nanosleep.ms(100, hold_gvl: true); c = now.(); exit (0.2..0.5).cover?(b - a) && (0.1..0.4).cover?(c - b)'
