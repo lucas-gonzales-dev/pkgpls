@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+The report of `get` shows how a package of R is called, and not only the first lines of its example. Where the call comes late,
+it shows the call with only the lines that make its data, or how to run the whole example where those are many.
+
 The plugins of Claude Code and Codex work without `pipx install pkgpls`: they bring pkgpls with them, and use it where there is
 no other. Until now the hooks said nothing there, and gave no reason. The agent is told the path of that command.
 

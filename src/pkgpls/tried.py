@@ -64,6 +64,31 @@ waits <- function(code) {
     length(e) == 3 && no(e[[2]]), NA)
   if (all(idle)) paste(deparse(lines[[1]][[2]]), collapse = " ")
 }
+# Of ordmonoreg it was shown how its data are made, and the call was cut. Haiku 5.5 took ten tries
+# to find how it is called. So where the call comes late: it, and only what it is made from
+makes <- function(e, deep) if (is.call(e)) {
+  does <- as.character(e[[1]])[1]
+  if (does %in% c("<-", "=", "<<-")) all.vars(e[[2]])[1]
+  else if (deep || does %in% c("for", "if", "while", "{"))
+    unlist(lapply(Filter(is.call, as.list(e)[-1]), makes, TRUE))
+}
+shown <- function(code, one) tryCatch({
+  lines <- parse(text = code, keep.source = TRUE); own <- getNamespaceExports(p)
+  texts <- lapply(attr(lines, "srcref"), as.character)
+  has <- function(names) which(vapply(lines, function(e) any(names %in% all.names(e)), NA))
+  call <- c(if (one %in% own) has(one), has(own))[1]
+  if (is.na(call) || sum(lengths(texts[seq_len(call)])) < 12) return(head(code, 11))
+  wants <- all.names(lines[[call]]); keep <- call
+  for (i in rev(seq_len(call - 1))) {
+    e <- lines[[i]]; does <- if (is.call(e)) as.character(e[[1]])[1] else ""
+    wanted <- any(makes(e, FALSE) %in% wants)
+    if (wanted) wants <- c(wants, all.names(e))
+    if (wanted || does %in% c("set.seed", "data", "attach")) keep <- c(i, keep)
+  }
+  if (sum(lengths(texts[keep])) < 20) return(unlist(texts[keep]))
+  # The data of ordmonoreg take 40 lines. Its call says what it takes, and R runs the rest
+  c(sprintf('# all of it, with its data: example(%s, package = "%s")', one, p), texts[[call]])
+}, error = function(e) head(code, 11))
 waiting <- character()
 for (one in names(sort(-much))) {
   code <- codes[[one]]
@@ -74,7 +99,7 @@ for (one in names(sort(-much))) {
   setTimeLimit()
   if (is.null(failed)) {
     code <- readLines(code, warn = FALSE); code <- code[!grepl("^(###|[[:space:]]*#|$)", code)]
-    cat("\\n", paste0("pkgpls-code ", head(code, 12), "\\n"), sep = "")
+    cat("\\n", paste0("pkgpls-code ", shown(code, one), "\\n"), sep = "")
     gives <- substr(gives[nzchar(trimws(gives))], 1, 90)
     cat("\\n", paste0("pkgpls-gives ", utils::tail(gives, 3), "\\n")[length(gives) > 0], sep = "")
     asks <- unlist(regmatches(code, gregexpr("requireNamespace[(][\\"'][A-Za-z0-9.]+", code)))
@@ -525,7 +550,8 @@ def usage(kind: str, name: str) -> list[str]:
     after `get` gpt-6-luna read the manuals of two Perl modules in six commands, and Haiku 5.5 took
     ten to learn three packages of R. Of those it is the example that ran."""
     if kind == "cran" and (code := _CODE_OF.get(name)):
-        return [*_short([f"library({name})", *code]), *_gave(name)]
+        most = max(MAX_LINES, len(code) + 1)  # the call is the last of them, see _R_TRIES
+        return [*_short([f"library({name})", *code], most), *_gave(name)]
     if kind == "cpan" and (path := manual(kind, name)):
         with contextlib.suppress(OSError):
             return _short(_synopsis(Path(path).read_text(errors="replace")))
@@ -724,9 +750,9 @@ def _of_examples(folder: Path) -> tuple[Path, list[str]] | None:
     return best[1:] if best else None
 
 
-def _short(lines: Sequence[str]) -> list[str]:
+def _short(lines: Sequence[str], most: int = MAX_LINES) -> list[str]:
     """It is text of others that an agent will read: a few lines, and nothing but printable."""
     clean = ["".join(c for c in line.expandtabs(4) if c.isprintable()) for line in lines]
-    kept = [line.rstrip()[:MAX_WIDE] for line in clean if line.strip()][:MAX_LINES]
+    kept = [line.rstrip()[:MAX_WIDE] for line in clean if line.strip()][:most]
     margin = min((len(line) - len(line.lstrip()) for line in kept), default=0)
     return [line[margin:] for line in kept]

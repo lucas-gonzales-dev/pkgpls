@@ -216,6 +216,22 @@ def test_what_the_example_of_r_printed_is_shown(monkeypatch):
     assert tried.usage("cran", "jqx") == ["library(jqx)", "jq(x)", "#=> [1] 7"]
 
 
+@pytest.mark.skipif(not shutil.which("Rscript"), reason="it runs R")
+def test_r_reads_the_script_that_tries_a_package(tmp_path):
+    (tmp_path / "t.R").write_text(tried._R_TRIES)  # with an error in it, `get` only said less
+    subprocess.run(["Rscript", "-e", "invisible(parse('t.R'))"], cwd=tmp_path, check=True)
+
+
+def test_the_call_at_the_end_of_a_long_example_of_r_is_not_cut(monkeypatch):
+    made = [f"x{i} <- {i}" for i in range(18)]
+    call = ["fit <- ordmonoreg(niter=15000,", "  outcome=y)"]
+    said = "".join(f"pkgpls-code {line}\n" for line in [*made, *call])
+    said += "pkgpls-ran its own example ordmonoreg\n"
+    monkeypatch.setattr(tried, "_said", lambda argv, name, folder: (0, said))
+    tried.tried("cran", "monoreg")
+    assert tried.usage("cran", "monoreg") == ["library(monoreg)", *made, *call]
+
+
 def test_an_example_of_r_that_waits_for_a_server_proves_nothing(monkeypatch):
     said = "pkgpls-waits 5 mysqlHasDefault() \n\npkgpls-ran its own example dbDataType\n"
     monkeypatch.setattr(tried, "_said", lambda argv, name, folder: (0, said))
