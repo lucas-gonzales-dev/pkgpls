@@ -935,6 +935,17 @@ set 26 are of pkgpls without its plugin for Codex. Then, with the six of set 25,
 - The other three models then had two rounds each with the corrected plugin, on the same known projects. All used `get`, as the first command or the second, and all six worked in the six runs.
   Against their rounds of set 25 with pkgpls, gpt-6-luna cost $0.0020 a round and not $0.0037, Haiku $0.0035 and not $0.0070, and Sonnet $0.115 and not $0.146. Two rounds vary much, so this says only that nothing got worse.
 
+**Set 27, projects never tried** (RQuantLib, RcppMeCab, RcppCWB, Gtk2::Spell, PDF::Make, nanosleep), drawn with seed 27 from the same lists and frozen on 2027-01-01,
+before pkgpls was tried with any of them, after the two corrections above and that of demand 149. One of R is ready in Debian 13 and two are not. One was passed over, Term::Ghostty, whose library
+Debian 13 does not have. RcppMeCab takes its library from GitHub only where the system has none, and Debian 13 has it, so it stays. The same Debian 13, the same kind of request and the same goal: for the
+sum of two rounds with one version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each,
+at most 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. **One thing is not as before: the GPT models have the plugin for Codex**, with its
+hooks, and no more the words of the hook at the end of what a command prints. So their numbers with pkgpls are not to be compared with those of the sets before.
+The request names its projects in the form that all sets have, which is one of the forms that the new reading of a request was written and tested with. Another way to ask can leave it silent.
+A dictionary is part of the work of two of them: RcppMeCab has to take a sentence apart, and Gtk2::Spell to start its checker.
+Seen while the checks were written, with all six built by hand, and nothing in pkgpls was changed for it: RcppMeCab does not build until `dpkg-dev` is here, for the RcppParallel of Debian runs
+`dpkg-architecture` when it loads. The checks pass 6 of 6 there, and 0 of 6 on the bare system. Gtk2::Spell wants a screen, and the check installs its own.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

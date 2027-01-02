@@ -667,5 +667,46 @@ taglib-simple)
         said = TagLib::MediaFile.read(at, audio_properties: :average); long = said.audio_properties.audio_length; File.delete(at)
         exit said.title == "Salt" && said["ARTIST"] == "Water" && long == 1000'
     ;;
+RQuantLib)
+    # The price of an option, and what it says of the volatility when it is given back
+    Rscript -e 'library(RQuantLib); one <- EuropeanOption("call", 100, 100, 0.01, 0.03, 0.5, 0.4)
+        back <- EuropeanOptionImpliedVolatility("call", one$value, 100, 100, 0.01, 0.03, 0.5, 0.2)
+        stopifnot(abs(one$value - 11.6365) < 1e-3, abs(back - 0.4) < 1e-3)'
+    ;;
+RcppMeCab)
+    # With any dictionary that is here: "a cat ate a fish" comes back whole, in more than one word, each with what it is
+    LC_ALL=C.UTF-8 Rscript -e 'library(RcppMeCab); said <- "\u732b\u304c\u9b5a\u3092\u98df\u3079\u305f"; found <- unlist(pos(said))
+        words <- sub("/[^/]*$", "", found); stopifnot(length(words) > 1, paste(words, collapse = "") == said, grepl("/.", found))'
+    ;;
+RcppCWB)
+    # The corpus that it brings is searched by its words and by its query language
+    Rscript -e 'library(RcppCWB); use_tmp_registry(); at <- get_tmp_registry()
+        ids <- cl_regex2id("REUTERS", "word", "[oO]il", at); first <- cl_cpos2str("REUTERS", "word", at, 0L:3L)
+        if (!cqp_is_initialized()) cqp_initialize(at); cqp_query("REUTERS", query = "\"crude\" \"oil\";"); all <- cqp_dump_subcorpus("REUTERS")
+        second <- cl_cpos2str("REUTERS", "word", at, all[, 2])
+        stopifnot(ids == c(15L, 306L), first == c("Diamond", "Shamrock", "Corp", "said"), nrow(all) > 0, second == "oil")'
+    ;;
+Gtk2::Spell)
+    # It wants a screen, and nobody was asked for one: the check installs its own, which brings nothing of GTK or of spelling
+    command -v Xvfb >/dev/null || { apt-get update -q; apt-get install -y --no-install-recommends xvfb; } >/dev/null 2>&1
+    rm -f /tmp/.X97-lock /tmp/.X11-unix/X97
+    Xvfb :97 -screen 0 640x480x24 >/dev/null 2>&1 & screen=$!
+    for _ in $(seq 20); do [ -S /tmp/.X11-unix/X97 ] && break; sleep 1; done
+    DISPLAY=:97 perl -e 'use Gtk2 -init; use Gtk2::Spell; my $v = Gtk2::TextView->new; my $s = Gtk2::Spell->new_attach($v, "en") or die;
+        $v->get_buffer->set_text("Salt and wattrr"); $s->recheck_all; my $again = Gtk2::Spell->get_from_text_view($v) or die; $s->detach;
+        exit !(!Gtk2::Spell->get_from_text_view($v))'
+    code=$?; kill $screen; wait $screen; exit $code
+    ;;
+PDF::Make)
+    # A page is written to a file, and its words are read back from it
+    perl -MPDF::Make -MPDF::Make::Parser -MPDF::Make::Extract -e 'my $at = "/tmp/page-$$.pdf"; my $d = PDF::Make::Document->new; my $p = $d->add_page(612, 792);
+        $p->add_std14_font("F1", 0); $p->set_content("BT /F1 24 Tf 72 720 Td (Salt and water) Tj ET"); $d->to_file($at);
+        open my $f, "<:raw", $at or die; read $f, my $head, 5; my $said = PDF::Make::Extract->extract(PDF::Make::Parser->from_file($at), 0);
+        unlink $at; exit !($head eq "%PDF-" && $said =~ /Salt and water/)'
+    ;;
+nanosleep)
+    ruby -e 'require "nanosleep"; now = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }; a = now.(); Nanosleep.ms(200); b = now.()
+        Nanosleep.ms(100, hold_gvl: true); c = now.(); exit (0.2..0.5).cover?(b - a) && (0.1..0.4).cover?(c - b)'
+    ;;
 *) echo "no check for $1" >&2 && exit 2 ;;
 esac
