@@ -1062,6 +1062,13 @@ Result: three of the four models met the goal, and **gpt-6.3-astra did not, agai
 before set 26, and the worst was 46% higher. In sets 27 to 31 it was lower in all 39, by 26% at least and 94% at most, and gpt-6.3-astra spent $3.07 where without pkgpls it spent $5.95, 48% less.
 The time is another matter: in those five sets that model took 5% more with pkgpls in all, and in three of the five it was over the 10% of the goal: 24%, 54% and 20% more.
 
+**Set 32, projects never tried** (geojsonR, scModels, zucrypt, Unicode::ICU, Game::Shogi, ipconverter), drawn with seed 32 from the same lists and frozen on 2027-01-02, before pkgpls was tried with any of them,
+after demands 163 to 165. None of R came that Debian 13 has ready, and nothing was passed over. The same Debian 13, the same kind of request, the plugin for each model as in sets 27 to 31, and the same goal: for
+the sum of two rounds with one version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each, at most
+10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. The checks were proved before, with all six built by hand: 6 of 6 there, and 0 of 6 on the
+bare system. One of them is a trap, and was kept: Unicode::ICU 0.06 asks for C++11, and the ICU 76 of Debian 13 wants C++17. By hand it took one option of the compiler, and no change to its code. We do not know
+yet what pkgpls does there.
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one

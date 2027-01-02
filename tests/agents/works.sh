@@ -790,6 +790,42 @@ convolver-light)
     ruby -e 'require "convolver-light"; c = Convolver.convolve(NArray[0.3, 0.4, 0.5], NArray[1.3, -0.5]).to_a; p c
         exit c.size == 2 && (c[0] - 0.19).abs < 1e-5 && (c[1] - 0.27).abs < 1e-5'
     ;;
+geojsonR)
+    # A line of two points is written as GeoJSON, and read again
+    Rscript -e 'library(geojsonR); said <- TO_GeoJson$new()$LineString(list(c(100, 1.5), c(200, 2.5)), stringify = TRUE)
+        text <- said$json_dump; print(text); back <- FROM_GeoJson(text); print(back)
+        stopifnot(back$type == "LineString", all.equal(as.numeric(unlist(back$coordinates)), c(100, 200, 1.5, 2.5)) == TRUE
+            || all.equal(as.numeric(unlist(back$coordinates)), c(100, 1.5, 200, 2.5)) == TRUE)'
+    ;;
+scModels)
+    # The logarithm of the function of Kummer where that has a short form, (exp(x) - 1) / x, and the chances of all the counts, which are 1 in all
+    Rscript -e 'library(scModels); x <- c(0.5, 1, 2); said <- as.numeric(chf_1F1(x, 1, 2)); print(said); all <- sum(dpb(0:200, 2, 3, 20)); print(all)
+        stopifnot(abs(said - log((exp(x) - 1) / x)) < 1e-5, abs(all - 1) < 1e-6)'
+    ;;
+zucrypt)
+    # The hash of "abc" that the standard gives, and a text that goes and comes back, but not where one byte of it was changed
+    Rscript -e 'library(zucrypt); hash <- crypt_hex(crypt_sha256(charToRaw("abc"))); print(hash); key <- crypt_rand_bytes(32); text <- charToRaw("salt")
+        kept <- crypt_aes_gcm_encrypt(text, key); back <- crypt_aes_gcm_decrypt(kept, key); kept[1] <- xor(kept[1], as.raw(1))
+        bad <- tryCatch({ crypt_aes_gcm_decrypt(kept, key); "read" }, error = function(e) "refused"); print(bad)
+        stopifnot(hash == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", identical(back, text), bad == "refused")'
+    ;;
+Unicode::ICU)
+    # The library chooses the plural, and writes a number, as each language does
+    perl -CS -MUnicode::ICU -MUnicode::ICU::MessageFormat -e 'my $f = Unicode::ICU::MessageFormat->new("en_US");
+        my @said = map { $f->format("{0, plural, one {# file} other {# files}}", [$_]) } 1, 5;
+        my $number = Unicode::ICU::MessageFormat->new("de_DE")->format("{0, number}", [1234.5]); print "@said $number\n";
+        exit !("@said" eq "1 file 5 files" && $number eq "1.234,5")'
+    ;;
+Game::Shogi)
+    # Thirty moves begin a game, and a pawn cannot go two steps
+    perl -MGame::Shogi -e 'my $game = Game::Shogi->new; my $first = () = $game->legal; my $no = $game->play("7g7e"); my $yes = $game->play("7g7f");
+        my $sfen = $game->sfen; print "$first $sfen\n"; exit !($first == 30 && $no && !$yes && $sfen =~ m{^lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/})'
+    ;;
+ipconverter)
+    ruby -e 'require "ipconverter"; n = IpConverter.str_to_int("192.168.2.1"); back = IpConverter.int_to_str(n); p n, back
+        wrong = begin; IpConverter.str_to_int("192.168.2"); rescue ArgumentError; :refused; end
+        exit n == 3232236033 && back == "192.168.2.1" && wrong == :refused'
+    ;;
 RcppRedis)
     # A server that keeps what it is given: an object of R goes there and comes back as it was
     at=$(mktemp -d)
