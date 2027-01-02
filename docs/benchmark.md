@@ -1030,6 +1030,8 @@ of them when its time ended.
 - The trap did not stop `get`: it went back to runjags 2.2.2-5 by itself. But it went there by steps, and compiled again what could not work (demand 156). The build of Alien::libhisto failed for OpenSSL, which it would not
   have needed with the CMake of Debian there, and building it again took 70 s (demand 157).
 - Prima::Cairo was installed, and our report said that it does not load: "Can't open display". All eight runs gave 3 to 8 commands to that, and seven of them installed a virtual screen. Prima has a way without one (demand 158).
+- **Again with those three corrected, which is not a new proof, for the set was known by then**: gpt-6.3-astra took 217 s and 185 s and spent $0.620, with all six working. That is 44% less cost than by hand, and 12% more time
+  where it had been 54%: still over the 10% of the goal. `get` took 168 s and 156 s. The rounds by hand are those of the table.
 
 **By round, sets 19 to 30.** With the four sets above and the one round of set 26, and counted as in sets 19 to 25: with `get`, 77 rounds that said their cost, and it was lower in 74 of them. The three in which it was not are all
 before set 26, and the worst was 46% higher. In sets 27 to 30 it was lower in all 31, by 26% at least and 94% at most, and gpt-6.3-astra spent $2.54 where without pkgpls it spent $4.91, 48% less.
