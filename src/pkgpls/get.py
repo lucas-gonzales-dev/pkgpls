@@ -104,6 +104,12 @@ _SAYS_VERSION = {
 AT_ONCE = 60  # packages in one question to the package manager
 # /var/lib/gems/3.3.0/gems/rice-4.12.0/include
 _BUILT_WITH = re.compile(r"(/[^\s:'\"]{1,200}/gems)/([\w-]{1,80})-(\d[\d.]{0,20})/")
+# Successfully installed ed-precompiled_bcrypt_pbkdf-1.1.1-x86_64-linux: it was not compiled here
+_CAME_BUILT = re.compile(
+    r"^Successfully installed ([\w-]{1,80}?)-(\d[\w.]{0,30})-((?:x86_64|aarch64|arm|i\d86)[\w-]*)$",
+    re.M,
+)
+_NO_LIBRARY = re.compile(r"(lib[\w.+-]+): cannot open shared object file")
 MAX_BACK = 3  # dependencies of a package of CRAN that go back a release
 BESIDE = 1  # file at the same time, of a second build of R beside the first
 MAX_READ = 40  # sources of what others bring
@@ -253,7 +259,10 @@ def _load(wanted: Wanted, python: str) -> tuple[str, str]:
         return "", f"{_PROGRAMS[wanted.kind]}: {error.strerror}"
     said = re.search(r"^version ?(\S*)", done.stdout, re.M)
     if done.returncode or not said:
-        return "", (done.stderr.strip() or done.stdout.strip() or "it does not load")[-2000:]
+        why = done.stderr
+        if wanted.kind == "gem":  # where it was called from comes last, and hides why
+            why = "".join(x for x in why.splitlines(True) if not x.startswith("\tfrom "))
+        return "", (why.strip() or done.stdout.strip() or "it does not load")[-2000:]
     wanted.lacks = lacks(done.stderr)
     if wanted.kind == "pypi" and (why := load_of_python(python or "python3", wanted.name)):
         return said[1], why
@@ -379,6 +388,11 @@ def get(
             report = make(building(kind, [one.name for one in ones], python))
             failed = look(ones, KINDS[kind])
             took = time.monotonic() - began
+            if kind == "gem" and failed and took < WORTH_ANOTHER:
+                said = report.log.read_text(errors="replace")
+                for one in failed:
+                    report = from_its_source(one, said) or report
+                failed = [one for one in failed if one.error]
             if kind == "cran" and failed:
                 failed = without_newest(failed, report.log.read_text(errors="replace"))
             if failed and kind in _LAST_FLAGS:
@@ -447,6 +461,24 @@ def get(
                     return True
             one.error = error
             return False
+
+        def from_its_source(one: Wanted, said: str) -> Report | None:
+            """The build of a gem that came compiled and does not load: bcrypt_pbkdf looks for
+            libruby.so.3.3, and Debian calls it libruby-3.3.so.3.3. All of set 28 met it."""
+            came = {name: (version, of) for name, version, of in _CAME_BUILT.findall(said)}
+            if one.name not in came:
+                return None
+            version, of = came[one.name]
+            lost = _NO_LIBRARY.findall(one.error)  # the last is the first that it looked for
+            why = f"looks for {lost[-1]}, that is not here" if lost else "does not load here"
+            say(progress, f"{one} came compiled and {why}: compiling it from its source")
+            # Ruby takes the compiled one while it is there. This release is the one just installed
+            gone = ["gem", "uninstall", one.name, "-v", version, f"--platform={of}", "-x", "-I"]
+            execute(gone, log)
+            report = make([*building("gem", [one.name]), "-v", version, "--platform=ruby"])
+            if not look([one], KINDS["gem"]):
+                one.origin += f", compiled from its source, for the one that comes compiled {why}"
+            return report
 
         def with_what_it_knew(one: Wanted, said: str) -> bool:
             """Whether this gem is built with the gems of the day it was released. They are only

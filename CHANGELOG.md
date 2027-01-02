@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+`get` compiles a gem from its source when the one that comes compiled does not load here. ed-precompiled_bcrypt_pbkdf looks for
+libruby.so.3.3, a name that Debian does not give to its library, and all eight runs of set 28 had to find it. The report now
+says why a gem does not load, and not where it was called from.
+
 `get` builds what comes from CPAN sooner where make is 4.4 or newer: the builds that run side by side share their places,
 so the last one has all the processors. Gtk2 took 191 s with one file at a time, and takes 87 s. It also installs the library of a module before the
 build when a header has its name, as gtkspell-2.0 and gtkspell/gtkspell.h.

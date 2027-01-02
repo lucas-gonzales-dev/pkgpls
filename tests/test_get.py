@@ -7,7 +7,7 @@ import pytest
 from pkgpls import cli, get, posit
 from pkgpls.distro import find_distro
 from pkgpls.older import Older
-from pkgpls.runner import Report
+from pkgpls.runner import Report, others_of
 from pkgpls.upstream import Source
 from pkgpls.verify import NOT_FOUND, OFFICIAL, Check
 
@@ -643,6 +643,52 @@ def test_a_gem_is_built_with_what_there_was_when_it_was_released(tmp_path, monke
     system.log.write_text(RICE)
     got = system.get("gem:fw", execute=execute, of_its_time=of_its_time)
     assert got.wanted[0].error == "it does not load" and got.reports
+
+
+BUILT = (
+    "$ gem install --no-document fw-pre_x\n"
+    "Successfully installed fw-pre_x-1.1.1-x86_64-linux\n1 gem installed\n"
+)
+
+
+def test_a_gem_that_comes_compiled_and_does_not_load_is_compiled_here(tmp_path):
+    # ed-precompiled_bcrypt_pbkdf on Debian 13
+    system = System(tmp_path, {})
+    system.log.write_text(BUILT)
+    lost = "libruby.so.{}: cannot open shared object file: No such file or directory - /x.so\n"
+    error = lost.format("3.4") + lost.format("3.3")
+    source = ["gem", "install", "--no-document", "fw-pre_x", "-v", "1.1.1", "--platform=ruby"]
+
+    def load(one, python):
+        return ("1.1.1", "") if source in system.built else ("", error)
+
+    got = system.get("gem:fw-pre_x", load=load, past=pytest.fail)
+    gone = ["gem", "uninstall", "fw-pre_x", "-v", "1.1.1", "--platform=x86_64-linux", "-x", "-I"]
+    assert gone in system.lines and not got.reports
+    assert get.told(got)[0].endswith(
+        ", compiled from its source, for the one that comes compiled looks for libruby.so.3.3,"
+        " that is not here"
+    )
+    assert len(others_of(source)) == 1  # "ruby" is no gem of this line
+
+
+def test_a_gem_that_was_compiled_here_is_not_taken_away(tmp_path):
+    system = System(tmp_path, {})
+    system.log.write_text("Successfully installed fw-1.1.1\n1 gem installed\n")
+    system.get("gem:fw")
+    assert not any("uninstall" in line for line in system.lines)
+
+
+def test_what_ruby_says_comes_without_where_it_was_called_from(tmp_path, monkeypatch):
+    program = tmp_path / "ruby"
+    program.write_text(
+        "#!/bin/sh\nexec >&2\necho 'a.rb:1: libruby.so.3.3: cannot open (LoadError)'\n"
+        "printf '\\tfrom b.rb:2\\n'\nexit 1\n"
+    )
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    error = get._load(get.read_name("gem:fw"), "")[1]
+    assert error == "a.rb:1: libruby.so.3.3: cannot open (LoadError)"
 
 
 JAGS = (
