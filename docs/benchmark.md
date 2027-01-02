@@ -991,6 +991,22 @@ does not have. The same Debian 13, the same kind of request, the plugin for each
 for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower, and for gpt-6.3-astra any lower cost; and for each, at most 10% more time. A round in which a run ends without
 saying its cost is left out of the cost on both sides, and is told. The checks were proved before, with all six built by hand: 6 of 6 there, and 0 of 6 on the bare system.
 
+**Result: the four models met the goal, in the second set in a row.** All six worked in the sixteen runs, with pkgpls and without.
+
+| Model, sum of two rounds | Cost without pkgpls | With it | Cost | Seconds without | With it | Time | Goal |
+|---|---|---|---|---|---|---|---|
+| gpt-6-luna | $0.082 | $0.006 | **-92%** | 863 | 514 | -40% | met |
+| Claude Haiku 5.5 | $0.062 | $0.012 | **-80%** | 1461 | 491 | -66% | met |
+| Claude Sonnet 5.6 | $0.614 | $0.275 | **-55%** | 1507 | 559 | -63% | met |
+| gpt-6.3-astra | $1.264 | $0.609 | **-52%** | 796 | 507 | -36% | met |
+
+- `get` had all six ready at the first try in the eight runs, in 208 to 241 s, and no model had anything to mend.
+- **The time of gpt-6.3-astra says less than the table.** Without pkgpls it took 528 s in one round, with one build after another, and 268 s in the other, with several at once. With pkgpls it took 251 s and
+  256 s, so in the second round it won by 12 s. Its cost was lower in both, by 47% and by 56%.
+- Sonnet without pkgpls took 510 s and 997 s: in the second it compiled with one file at a time, for 539 s.
+- What is left to spend is on trying what was installed. gpt-6.3-astra gave some ten commands for it in each round. For pEFL our report said that it "did its own work", for its one test passes, and that test only
+  loads it (demand 153).
+
 ## The tasks
 
 Each was given in Portuguese, the way a user would write it ("run app.py; if it fails, give me one
