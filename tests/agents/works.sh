@@ -747,6 +747,49 @@ ed-precompiled_bcrypt_pbkdf)
     ruby -e 'require "bcrypt_pbkdf"; said = BCryptPbkdf.key("password", "salt", 32, 4).unpack1("H*")
         exit said == "5bbf0cc293587f1c3635555c27796598d47e579071bf427e9d8fbe842aba34d9"'
     ;;
+QF)
+    # The distribution function of 2a + b, where a and b are squares of normal numbers, against a million of them
+    Rscript -e 'library(QF); set.seed(1); m <- compute_MellinQF(c(2, 1), c(0, 0), eps = 1e-6, rho = 0.999)
+        q <- 2 * rnorm(1e6)^2 + rnorm(1e6)^2; at <- c(1, 3, 8); p <- pQF(at, m); print(p)
+        stopifnot(abs(p - ecdf(q)(at)) < 0.005, abs(qQF(p, m) - at) < 0.01)'
+    ;;
+bayescount)
+    # It writes a model for JAGS, and JAGS finds the mean of the counts
+    Rscript -e 'library(bayescount); set.seed(1); x <- rpois(60, 20)
+        m <- count.model(data = x, model = "SP", call.jags = FALSE); library(runjags)
+        said <- extend.jags(m, burnin = 1000, sample = 4000, silent.jags = TRUE); s <- summary(said); print(s)
+        stopifnot(any(abs(s[, "Mean"] - mean(x)) < 1))'
+    ;;
+fCWTr)
+    # The example of its manual: the strongest of the frequencies is that of the tone, 440 Hz
+    Rscript -e 'library(fCWTr); x <- sin((1:5000) * 2 * pi * 440 / 44100)
+        said <- fcwt(x, x_sample_freq = u(44.1, "kHz"), sigma = 5, freq_begin = u(50, "Hz"), freq_end = u(1000, "Hz"), n_freqs = 20)
+        d <- as.data.frame(said); print(head(d)); by <- tapply(d$value, as.numeric(d$freq), mean, na.rm = TRUE)
+        top <- as.numeric(names(which.max(by))); top <- if (top < 10) top * 1000 else top; print(top); stopifnot(abs(top - 440) < 60)'
+    ;;
+Prima::Cairo)
+    # An image goes to Cairo, which paints it green, and comes back. It wants no screen
+    perl -e 'use Prima::noX11; use Prima qw(Cairo); my $i = Prima::Image->create(width => 2, height => 2, type => im::bpp24, data => "\0" x 16);
+        my $s = $i->to_cairo_surface; my $c = Cairo::Context->create($s); $c->set_source_rgb(0, 1, 0); $c->paint; $s->flush;
+        my $b = $s->to_prima_image; my @p = unpack "C*", $b->data; exit !($p[0] == 0 && $p[1] == 255 && $p[2] == 0)'
+    ;;
+Alien::libhisto)
+    # What it says to a compiler builds a program of C that counts
+    at=$(mktemp -d) && cd "$at" && cat >a.c <<'END' &&
+#include <histo/histo.h>
+int main(void) {
+    histo_t *h = histo_create_uniform(10, 0.0, 100.0, HISTO_FLAG_NONE);
+    for (int i = 0; i < 7; i++) histo_fill(h, 50.0);
+    return histo_num_entries(h) != 7;
+}
+END
+        eval "cc a.c -o a $(perl -MAlien::libhisto -e 'print join " ", Alien::libhisto->cflags, Alien::libhisto->libs')" -lm &&
+        LD_LIBRARY_PATH=$(perl -MAlien::libhisto -e 'print Alien::libhisto->dist_dir, "/lib"' 2>/dev/null) ./a
+    ;;
+convolver-light)
+    ruby -e 'require "convolver-light"; c = Convolver.convolve(NArray[0.3, 0.4, 0.5], NArray[1.3, -0.5]).to_a; p c
+        exit c.size == 2 && (c[0] - 0.19).abs < 1e-5 && (c[1] - 0.27).abs < 1e-5'
+    ;;
 littler)
     # What it brings is the program r, which runs R from a pipe and from a line
     at=$(Rscript -e 'cat(littler::r())') && [ "$(echo 'cat(6 * 7)' | "$at" -)" = 42 ] && [ "$("$at" -e 'cat(argv)' salt)" = salt ]

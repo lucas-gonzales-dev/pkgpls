@@ -1007,6 +1007,13 @@ saying its cost is left out of the cost on both sides, and is told. The checks w
 - What is left to spend is on trying what was installed. gpt-6.3-astra gave some ten commands for it in each round. For pEFL our report said that it "did its own work", for its one test passes, and that test only
   loads it (demand 153).
 
+**Set 30, projects never tried** (QF, bayescount, fCWTr, Prima::Cairo, Alien::libhisto, convolver-light), drawn with seed 30 from the same lists and frozen on 2027-01-02,
+before pkgpls was tried with any of them, after demands 153 to 155. None of the three of R is ready in Debian 13, and nothing was passed over. The same Debian 13, the same kind of request, the plugin for
+each model as in sets 27 to 29, and the same goal: for the sum of two rounds with one version, as many projects that work; for Claude Haiku 5.5, Claude Sonnet 5.6 and gpt-6-luna, a cost at least 40% lower,
+and for gpt-6.3-astra any lower cost; and for each, at most 10% more time. A round in which a run ends without saying its cost is left out of the cost on both sides, and is told. The checks were proved before,
+with all six built by hand: 6 of 6 there, and 0 of 6 on the bare system. One of them is a trap, and was kept: bayescount needs runjags, whose two last versions do not build with the JAGS 4.3.2 of Debian 13. By hand
+it took runjags 2.2.2-5, from the archive of CRAN. We do not know yet what pkgpls does there.
+
 **By round, sets 19 to 29.** With the three sets above and the one round of set 26, and counted as in sets 19 to 25: with `get`, 70 rounds, and the cost was lower in 67 of them. The three in which it was not are all
 before set 26, and the worst was 46% higher. In sets 27 to 29 it was lower in all 24, by 26% at least and 94% at most, and gpt-6.3-astra spent $1.76 where without pkgpls it spent $3.80, 54% less.
 
